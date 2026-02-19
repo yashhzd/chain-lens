@@ -3,9 +3,6 @@ set -euo pipefail
 
 ###############################################################################
 # setup.sh — Install project dependencies
-#
-# Add your install commands below (e.g., npm install, pip install, cargo build).
-# This script is run once before grading to set up the environment.
 ###############################################################################
 
 # Decompress block fixtures if not already present
@@ -16,5 +13,9 @@ for gz in fixtures/blocks/*.dat.gz; do
     gunzip -k "$gz"
   fi
 done
+
+# Install Node.js dependencies and build
+npm install
+npm run build
 
 echo "Setup complete"
