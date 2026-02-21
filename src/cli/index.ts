@@ -40,7 +40,7 @@ function main(): void {
         if (result.ok) {
           const blockHash = result.block_header.block_hash;
           const outPath = path.join('out', `${blockHash}.json`);
-          fs.writeFileSync(outPath, JSON.stringify(result, null, 2));
+          fs.writeFileSync(outPath, JSON.stringify(result));
         } else {
           console.log(JSON.stringify(result));
           process.exit(1);
