@@ -9,4 +9,4 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 export PORT="${PORT:-3000}"
 
-exec node "$SCRIPT_DIR/dist/web/server.js"
+exec node --max-old-space-size=4096 "$SCRIPT_DIR/dist/web/server.js"

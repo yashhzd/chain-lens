@@ -11,6 +11,7 @@ interface TransactionViewProps {
   tx: TransactionReport;
   onBack: () => void;
   compact?: boolean;
+  btcPrice?: number | null;
 }
 
 type Tab = 'story' | 'flow' | 'technical';
@@ -45,7 +46,7 @@ const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
-export function TransactionView({ tx, onBack, compact = false }: TransactionViewProps) {
+export function TransactionView({ tx, onBack, compact = false, btcPrice }: TransactionViewProps) {
   const [activeTab, setActiveTab] = useState<Tab>('story');
 
   return (
@@ -99,12 +100,12 @@ export function TransactionView({ tx, onBack, compact = false }: TransactionView
             <div className="flex items-center gap-5 shrink-0">
               <div className="text-right">
                 <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-0.5">Fee</p>
-                <p className="text-sm font-mono font-bold text-[var(--btc)]">{formatSats(tx.fee_sats)}</p>
+                <p className="text-sm font-mono font-bold text-[var(--btc)]">{formatSats(tx.fee_sats, btcPrice)}</p>
               </div>
               <div className="w-px h-8 bg-[var(--border-dim)]" />
               <div className="text-right">
                 <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-0.5">Value</p>
-                <p className="text-sm font-mono font-bold text-[var(--green)]">{formatSats(tx.total_output_sats)}</p>
+                <p className="text-sm font-mono font-bold text-[var(--green)]">{formatSats(tx.total_output_sats, btcPrice)}</p>
               </div>
             </div>
           </div>
@@ -158,9 +159,9 @@ export function TransactionView({ tx, onBack, compact = false }: TransactionView
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          {activeTab === 'story' && <StoryView tx={tx} />}
-          {activeTab === 'flow' && <FlowDiagram tx={tx} />}
-          {activeTab === 'technical' && <TechnicalDetails tx={tx} />}
+          {activeTab === 'story' && <StoryView tx={tx} btcPrice={btcPrice} />}
+          {activeTab === 'flow' && <FlowDiagram tx={tx} btcPrice={btcPrice} />}
+          {activeTab === 'technical' && <TechnicalDetails tx={tx} btcPrice={btcPrice} />}
         </motion.div>
       </AnimatePresence>
     </motion.div>

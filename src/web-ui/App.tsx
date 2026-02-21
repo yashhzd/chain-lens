@@ -1,15 +1,24 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { TransactionReport, BlockReport, ErrorReport } from './types';
+import {
+  TransactionReport,
+  BlockReport,
+  BlockSummary,
+  ErrorReport,
+} from './types';
 import { TransactionView } from './components/TransactionView';
 import { BlockView } from './components/BlockView';
+import { BlockListView } from './components/BlockListView';
+import { fetchBtcPrice } from './utils';
 
 type Mode = 'transaction' | 'block';
+type BlockFiles = { blk: string; rev: string; xor: string };
 type ViewState =
   | { type: 'input' }
   | { type: 'loading' }
   | { type: 'tx-result'; data: TransactionReport }
-  | { type: 'block-result'; data: BlockReport }
+  | { type: 'block-list'; blocks: BlockSummary[]; files: BlockFiles }
+  | { type: 'block-result'; data: BlockReport; files: BlockFiles; blocks: BlockSummary[] }
   | { type: 'error'; message: string };
 
 const SAMPLE_FIXTURE = `{
@@ -27,7 +36,13 @@ const SAMPLE_FIXTURE = `{
 
 function BitcoinLogo({ size = 24 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <circle cx="16" cy="16" r="16" fill="#F7931A" />
       <path
         d="M22.5 14.2c.3-2-1.2-3.1-3.3-3.8l.7-2.7-1.6-.4-.6 2.6c-.4-.1-.9-.2-1.3-.3l.7-2.6-1.7-.4-.7 2.7c-.4-.1-.7-.2-1-.3l-2.3-.6-.4 1.7s1.2.3 1.2.3c.7.2.8.6.8 1l-.8 3.2c0 .1.1.1.1.1l-.1 0-1.2 4.7c-.1.2-.3.6-.8.4 0 0-1.2-.3-1.2-.3l-.8 1.9 2.2.5c.4.1.8.2 1.2.3l-.7 2.8 1.6.4.7-2.7c.4.1.9.2 1.3.3l-.7 2.7 1.7.4.7-2.8c2.8.5 4.9.3 5.8-2.2.7-2 0-3.2-1.5-3.9 1.1-.3 1.9-1 2.1-2.5zm-3.7 5.2c-.5 2-3.9.9-5 .7l.9-3.6c1.1.3 4.7.8 4.1 2.9zm.5-5.3c-.5 1.8-3.3.9-4.2.7l.8-3.3c.9.2 3.9.7 3.4 2.6z"
@@ -39,7 +54,10 @@ function BitcoinLogo({ size = 24 }: { size?: number }) {
 
 function HexDecor() {
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden>
+    <div
+      className="absolute inset-0 overflow-hidden pointer-events-none select-none"
+      aria-hidden
+    >
       <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(247,147,26,0.04)_0%,transparent_70%)]" />
       <div className="absolute -bottom-32 -left-32 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.02)_0%,transparent_70%)]" />
     </div>
@@ -50,7 +68,19 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('transaction');
   const [view, setView] = useState<ViewState>({ type: 'input' });
   const [inputText, setInputText] = useState('');
-  const [blockFiles, setBlockFiles] = useState({ blk: '', rev: '', xor: '' });
+  const [blockFiles, setBlockFiles] = useState<BlockFiles>({
+    blk: '',
+    rev: '',
+    xor: '',
+  });
+  const [loadingBlockIndex, setLoadingBlockIndex] = useState<number | null>(
+    null,
+  );
+  const [btcPrice, setBtcPrice] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetchBtcPrice().then(setBtcPrice);
+  }, []);
 
   const analyzeTransaction = useCallback(async () => {
     if (!inputText.trim()) return;
@@ -61,7 +91,10 @@ export default function App() {
       try {
         fixtureData = JSON.parse(inputText);
       } catch {
-        setView({ type: 'error', message: 'Invalid JSON. Please check your input and try again.' });
+        setView({
+          type: 'error',
+          message: 'Invalid JSON. Please check your input and try again.',
+        });
         return;
       }
 
@@ -77,40 +110,107 @@ export default function App() {
         setView({ type: 'tx-result', data: result as TransactionReport });
       } else {
         const err = result as ErrorReport;
-        setView({ type: 'error', message: `${err.error.code}: ${err.error.message}` });
+        setView({
+          type: 'error',
+          message: `${err.error.code}: ${err.error.message}`,
+        });
       }
     } catch (err) {
-      setView({ type: 'error', message: `Network error: ${err instanceof Error ? err.message : 'Failed to connect to server'}` });
+      setView({
+        type: 'error',
+        message: `Network error: ${err instanceof Error ? err.message : 'Failed to connect to server'}`,
+      });
     }
   }, [inputText]);
 
-  const analyzeBlock = useCallback(async () => {
+  // Phase 1: Scan blocks (lightweight header scan)
+  const scanBlocks = useCallback(async () => {
     if (!blockFiles.blk || !blockFiles.rev || !blockFiles.xor) return;
     setView({ type: 'loading' });
 
     try {
-      const response = await fetch('/api/analyze-block', {
+      const response = await fetch('/api/scan-blocks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           blkPath: blockFiles.blk,
-          revPath: blockFiles.rev,
           xorPath: blockFiles.xor,
         }),
       });
 
       const result = await response.json();
 
-      if (result.ok) {
-        setView({ type: 'block-result', data: result as BlockReport });
-      } else {
+      if (Array.isArray(result) && result.length > 0) {
+        setView({
+          type: 'block-list',
+          blocks: result as BlockSummary[],
+          files: { ...blockFiles },
+        });
+      } else if (result.ok === false) {
         const err = result as ErrorReport;
-        setView({ type: 'error', message: `${err.error.code}: ${err.error.message}` });
+        setView({
+          type: 'error',
+          message: `${err.error.code}: ${err.error.message}`,
+        });
+      } else {
+        setView({ type: 'error', message: 'No blocks found in file' });
       }
     } catch (err) {
-      setView({ type: 'error', message: `Network error: ${err instanceof Error ? err.message : 'Failed to connect to server'}` });
+      setView({
+        type: 'error',
+        message: `Network error: ${err instanceof Error ? err.message : 'Failed to connect to server'}`,
+      });
     }
   }, [blockFiles]);
+
+  // Phase 2: Load individual block detail
+  const loadBlockDetail = useCallback(
+    async (
+      blockIndex: number,
+      files: BlockFiles,
+      blocks: BlockSummary[],
+    ) => {
+      setLoadingBlockIndex(blockIndex);
+
+      try {
+        const response = await fetch('/api/block-detail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            blkPath: files.blk,
+            revPath: files.rev,
+            xorPath: files.xor,
+            blockIndex,
+          }),
+        });
+
+        const result = await response.json();
+
+        if (result.ok) {
+          setView({
+            type: 'block-result',
+            data: result as BlockReport,
+            files,
+            blocks,
+          });
+        } else {
+          const err = result as ErrorReport;
+          setView({
+            type: 'error',
+            message: `${err.error.code}: ${err.error.message}`,
+          });
+        }
+      } catch (err) {
+        setView({
+          type: 'error',
+          message: `Network error: ${err instanceof Error ? err.message : 'Failed to connect to server'}`,
+        });
+      } finally {
+        setLoadingBlockIndex(null);
+      }
+    },
+    [],
+  );
 
   const resetView = useCallback(() => {
     setView({ type: 'input' });
@@ -141,7 +241,9 @@ export default function App() {
             </button>
 
             <div className="flex items-center gap-1">
-              <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:block mr-3">v1.0</span>
+              <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:block mr-3">
+                v1.0
+              </span>
               <a
                 href="https://github.com/yashhzd"
                 target="_blank"
@@ -164,7 +266,10 @@ export default function App() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+              transition={{
+                duration: 0.4,
+                ease: [0.25, 0.46, 0.45, 0.94],
+              }}
               className="space-y-10"
             >
               {/* Hero */}
@@ -222,7 +327,11 @@ export default function App() {
                         <motion.div
                           layoutId="mode-tab"
                           className="absolute inset-0 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-medium)]"
-                          transition={{ type: 'spring', bounce: 0.12, duration: 0.4 }}
+                          transition={{
+                            type: 'spring',
+                            bounce: 0.12,
+                            duration: 0.4,
+                          }}
                         />
                       )}
                       <span className="relative z-10 capitalize">{m}</span>
@@ -263,8 +372,20 @@ export default function App() {
                         glow-btc-strong"
                     >
                       Analyze
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="opacity-70">
-                        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="opacity-70"
+                      >
+                        <path
+                          d="M3 8h10M9 4l4 4-4 4"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     </button>
                   </div>
@@ -281,19 +402,41 @@ export default function App() {
                 >
                   <div className="grid grid-cols-1 gap-3">
                     {[
-                      { key: 'blk' as const, label: 'Block file', hint: 'blk*.dat', placeholder: '/path/to/blk00000.dat' },
-                      { key: 'rev' as const, label: 'Undo file', hint: 'rev*.dat', placeholder: '/path/to/rev00000.dat' },
-                      { key: 'xor' as const, label: 'XOR key file', hint: 'xor.dat', placeholder: '/path/to/xor.dat' },
+                      {
+                        key: 'blk' as const,
+                        label: 'Block file',
+                        hint: 'blk*.dat',
+                        placeholder: '/path/to/blk00000.dat',
+                      },
+                      {
+                        key: 'rev' as const,
+                        label: 'Undo file',
+                        hint: 'rev*.dat',
+                        placeholder: '/path/to/rev00000.dat',
+                      },
+                      {
+                        key: 'xor' as const,
+                        label: 'XOR key file',
+                        hint: 'xor.dat',
+                        placeholder: '/path/to/xor.dat',
+                      },
                     ].map(({ key, label, hint, placeholder }) => (
                       <div key={key} className="group">
                         <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] mb-1.5">
                           {label}
-                          <span className="text-[10px] font-mono text-[var(--text-ghost)]">{hint}</span>
+                          <span className="text-[10px] font-mono text-[var(--text-ghost)]">
+                            {hint}
+                          </span>
                         </label>
                         <input
                           type="text"
                           value={blockFiles[key]}
-                          onChange={(e) => setBlockFiles(prev => ({ ...prev, [key]: e.target.value }))}
+                          onChange={(e) =>
+                            setBlockFiles((prev) => ({
+                              ...prev,
+                              [key]: e.target.value,
+                            }))
+                          }
                           placeholder={placeholder}
                           className="w-full px-4 py-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all"
                         />
@@ -303,16 +446,32 @@ export default function App() {
 
                   <div className="flex justify-end">
                     <button
-                      onClick={analyzeBlock}
-                      disabled={!blockFiles.blk || !blockFiles.rev || !blockFiles.xor}
+                      onClick={scanBlocks}
+                      disabled={
+                        !blockFiles.blk ||
+                        !blockFiles.rev ||
+                        !blockFiles.xor
+                      }
                       className="flex items-center gap-2.5 px-7 py-2.5 rounded-lg text-[13px] font-semibold transition-all
                         bg-[var(--btc)] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
                         disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100
                         glow-btc-strong"
                     >
-                      Analyze Block
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="opacity-70">
-                        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      Scan Blocks
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="opacity-70"
+                      >
+                        <path
+                          d="M3 8h10M9 4l4 4-4 4"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     </button>
                   </div>
@@ -326,8 +485,18 @@ export default function App() {
                     title: 'Script Decoding',
                     desc: 'Parse raw hex into human-readable inputs, outputs, and witness data with full script disassembly.',
                     icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="16 18 22 12 16 6" />
+                        <polyline points="8 6 2 12 8 18" />
                       </svg>
                     ),
                   },
@@ -335,8 +504,18 @@ export default function App() {
                     title: 'Fee & Weight',
                     desc: 'Calculate fees, fee rates, SegWit weight savings, and virtual byte breakdowns.',
                     icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <line x1="12" y1="1" x2="12" y2="23" />
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                       </svg>
                     ),
                   },
@@ -344,8 +523,17 @@ export default function App() {
                     title: 'Risk Detection',
                     desc: 'Detect high fees, dust outputs, RBF signaling, timelocks, and unknown scripts.',
                     icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                       </svg>
                     ),
                   },
@@ -361,9 +549,13 @@ export default function App() {
                       <div className="text-[var(--btc)] opacity-70 group-hover:opacity-100 transition-opacity">
                         {card.icon}
                       </div>
-                      <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">{card.title}</h3>
+                      <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                        {card.title}
+                      </h3>
                     </div>
-                    <p className="text-[12px] text-[var(--text-muted)] leading-relaxed">{card.desc}</p>
+                    <p className="text-[12px] text-[var(--text-muted)] leading-relaxed">
+                      {card.desc}
+                    </p>
                   </motion.div>
                 ))}
               </div>
@@ -387,8 +579,12 @@ export default function App() {
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-sm text-[var(--text-secondary)]">Decoding transaction...</p>
-                <p className="text-[11px] text-[var(--text-ghost)] font-mono mt-1">parsing hex data</p>
+                <p className="text-sm text-[var(--text-secondary)]">
+                  Scanning blocks...
+                </p>
+                <p className="text-[11px] text-[var(--text-ghost)] font-mono mt-1">
+                  parsing block headers
+                </p>
               </div>
             </motion.div>
           )}
@@ -402,7 +598,27 @@ export default function App() {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.4 }}
             >
-              <TransactionView tx={view.data} onBack={resetView} />
+              <TransactionView tx={view.data} onBack={resetView} btcPrice={btcPrice} />
+            </motion.div>
+          )}
+
+          {/* ---- BLOCK LIST ---- */}
+          {view.type === 'block-list' && (
+            <motion.div
+              key="block-list"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.4 }}
+            >
+              <BlockListView
+                blocks={view.blocks}
+                loading={loadingBlockIndex}
+                onSelectBlock={(index) =>
+                  loadBlockDetail(index, view.files, view.blocks)
+                }
+                onBack={resetView}
+              />
             </motion.div>
           )}
 
@@ -415,7 +631,17 @@ export default function App() {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.4 }}
             >
-              <BlockView block={view.data} onBack={resetView} />
+              <BlockView
+                block={view.data}
+                onBack={() =>
+                  setView({
+                    type: 'block-list',
+                    blocks: view.blocks,
+                    files: view.files,
+                  })
+                }
+                btcPrice={btcPrice}
+              />
             </motion.div>
           )}
 
@@ -430,13 +656,28 @@ export default function App() {
               className="flex flex-col items-center justify-center py-24 space-y-6"
             >
               <div className="w-16 h-16 rounded-xl bg-[var(--red-dim)] border border-[rgba(251,113,133,0.2)] flex items-center justify-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fb7185" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#fb7185"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="15" y1="9" x2="9" y2="15" />
+                  <line x1="9" y1="9" x2="15" y2="15" />
                 </svg>
               </div>
               <div className="text-center space-y-2 max-w-md">
-                <h3 className="text-lg font-semibold text-[#fb7185]">Analysis Failed</h3>
-                <p className="text-sm text-[var(--text-secondary)] font-mono break-all">{view.message}</p>
+                <h3 className="text-lg font-semibold text-[#fb7185]">
+                  Analysis Failed
+                </h3>
+                <p className="text-sm text-[var(--text-secondary)] font-mono break-all">
+                  {view.message}
+                </p>
               </div>
               <button
                 onClick={resetView}

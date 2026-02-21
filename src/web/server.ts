@@ -1,7 +1,12 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import { analyzeTransaction, analyzeBlock } from '../core/index';
+import {
+  analyzeTransaction,
+  analyzeBlockStreaming,
+  scanBlockSummaries,
+  analyzeSingleBlock,
+} from '../core/index';
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -39,7 +44,57 @@ app.post('/api/analyze', (req, res) => {
   }
 });
 
-// Analyze block (accepts file paths - for local use)
+// Scan blocks: lightweight header-only scan (no transaction parsing)
+app.post('/api/scan-blocks', (req, res) => {
+  try {
+    const { blkPath, xorPath } = req.body;
+    if (!blkPath || !xorPath) {
+      res.status(400).json({
+        ok: false,
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'Missing blkPath or xorPath',
+        },
+      });
+      return;
+    }
+    const summaries = scanBlockSummaries(blkPath, xorPath);
+    res.json(summaries);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    res.status(500).json({
+      ok: false,
+      error: { code: 'BLOCK_SCAN_ERROR', message },
+    });
+  }
+});
+
+// Block detail: full analysis of a single block by index
+app.post('/api/block-detail', (req, res) => {
+  try {
+    const { blkPath, revPath, xorPath, blockIndex } = req.body;
+    if (!blkPath || !revPath || !xorPath || blockIndex == null) {
+      res.status(400).json({
+        ok: false,
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'Missing blkPath, revPath, xorPath, or blockIndex',
+        },
+      });
+      return;
+    }
+    const result = analyzeSingleBlock(blkPath, revPath, xorPath, blockIndex);
+    res.json(result);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    res.status(500).json({
+      ok: false,
+      error: { code: 'BLOCK_ANALYSIS_ERROR', message },
+    });
+  }
+});
+
+// Legacy: analyze all blocks (kept for CLI compatibility)
 app.post('/api/analyze-block', (req, res) => {
   try {
     const { blkPath, revPath, xorPath } = req.body;
@@ -53,7 +108,30 @@ app.post('/api/analyze-block', (req, res) => {
       });
       return;
     }
-    const results = analyzeBlock(blkPath, revPath, xorPath);
+    const results: unknown[] = [];
+    for (const result of analyzeBlockStreaming(blkPath, revPath, xorPath)) {
+      if (result.ok) {
+        const txs = result.transactions as unknown as Array<{
+          txid: string;
+          version: number;
+          fee_sats: number;
+        }>;
+        results.push({
+          ok: result.ok,
+          mode: result.mode,
+          block_header: result.block_header,
+          tx_count: result.tx_count,
+          coinbase: result.coinbase,
+          transactions: txs.map((tx) => ({
+            txid: tx.txid,
+            fee_sats: tx.fee_sats,
+          })),
+          block_stats: result.block_stats,
+        });
+      } else {
+        results.push(result);
+      }
+    }
     res.json(results);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';

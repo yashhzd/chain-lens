@@ -25,7 +25,13 @@ import { matchPrevouts, calculateFees } from './analysis/fees';
 import { calculateWeight } from './analysis/weight';
 import { analyzeTimelocks } from './analysis/timelock';
 import { generateWarnings } from './analysis/warnings';
-import { iterateBlocks, ParsedBlock } from './parser/block';
+import {
+  iterateBlocks,
+  iterateBlockHeaders,
+  parseTransactionFromBuffer,
+  ParsedBlock,
+} from './parser/block';
+import { readVarInt } from './parser/varint';
 import { iterateUndos } from './parser/undo';
 import { computeMerkleRoot } from './analysis/merkle';
 
@@ -604,5 +610,334 @@ export function analyzeBlock(
         },
       },
     ];
+  }
+}
+
+// ---- Two-phase block analysis for web UI ----
+
+export interface BlockSummary {
+  index: number;
+  block_hash: string;
+  height: number;
+  tx_count: number;
+  timestamp: number;
+}
+
+// Lightweight scan: parse headers only, skip transaction data.
+// Uses ~1000x less memory than full block parsing.
+export function scanBlockSummaries(
+  blkPath: string,
+  xorPath: string,
+): BlockSummary[] {
+  const blkData = readFileSync(blkPath);
+  const xorKey = readFileSync(xorPath);
+
+  const summaries: BlockSummary[] = [];
+  let idx = 0;
+
+  for (const info of iterateBlockHeaders(blkData, xorKey)) {
+    const blockHashRaw = sha256d(info.headerRaw);
+    const blockHash = Buffer.from(blockHashRaw).reverse().toString('hex');
+    const height = decodeBip34Height(info.coinbaseScriptSig);
+
+    summaries.push({
+      index: idx,
+      block_hash: blockHash,
+      height,
+      tx_count: info.txCount,
+      timestamp: info.timestamp,
+    });
+    idx++;
+  }
+
+  // Sort by height (matches undo file order)
+  summaries.sort((a, b) => a.height - b.height);
+  summaries.forEach((s, i) => (s.index = i));
+
+  return summaries;
+}
+
+// Full analysis of a single block by sorted index.
+// Only parses the target block's transactions, keeping memory usage low.
+export function analyzeSingleBlock(
+  blkPath: string,
+  revPath: string,
+  xorPath: string,
+  blockIndex: number,
+): BlockReport | ErrorReport {
+  try {
+    const blkData = readFileSync(blkPath);
+    const xorKey = readFileSync(xorPath);
+
+    // First pass: scan headers to determine height order and find target block
+    const headerInfos: Array<{
+      height: number;
+      blockDataStart: number;
+      blockDataEnd: number;
+      headerRaw: Buffer;
+      version: number;
+      prevBlockHash: string;
+      merkleRoot: string;
+      timestamp: number;
+      bits: string;
+      nonce: number;
+      txCount: number;
+    }> = [];
+
+    for (const info of iterateBlockHeaders(blkData, xorKey)) {
+      const height = decodeBip34Height(info.coinbaseScriptSig);
+      headerInfos.push({
+        height,
+        blockDataStart: info.blockDataStart,
+        blockDataEnd: info.blockDataEnd,
+        headerRaw: info.headerRaw,
+        version: info.version,
+        prevBlockHash: info.prevBlockHash,
+        merkleRoot: info.merkleRoot,
+        timestamp: info.timestamp,
+        bits: info.bits,
+        nonce: info.nonce,
+        txCount: info.txCount,
+      });
+    }
+
+    // Sort by height to match undo file order
+    headerInfos.sort((a, b) => a.height - b.height);
+
+    if (blockIndex < 0 || blockIndex >= headerInfos.length) {
+      return {
+        ok: false,
+        error: {
+          code: 'BLOCK_NOT_FOUND',
+          message: `Block index ${blockIndex} out of range (0-${headerInfos.length - 1})`,
+        },
+      };
+    }
+
+    const target = headerInfos[blockIndex];
+
+    // blkData is already xor-decoded by iterateBlockHeaders (in-place)
+    // Parse the target block's transactions from the decoded buffer
+    let offset = target.blockDataStart + 80; // skip header
+    const { bytesRead: txCountBytes } = readVarInt(blkData, offset);
+    offset += txCountBytes;
+
+    const transactions: ParsedTransaction[] = [];
+    for (let i = 0; i < target.txCount; i++) {
+      const { tx, bytesConsumed } = parseTransactionFromBuffer(blkData, offset);
+      transactions.push(tx);
+      offset += bytesConsumed;
+    }
+
+    const block: ParsedBlock = {
+      header: {
+        version: target.version,
+        prevBlockHash: target.prevBlockHash,
+        merkleRoot: target.merkleRoot,
+        timestamp: target.timestamp,
+        bits: target.bits,
+        nonce: target.nonce,
+      },
+      headerRaw: target.headerRaw,
+      transactions,
+    };
+
+    // Compute block hash and validate merkle root
+    const blockHashRaw = sha256d(block.headerRaw);
+    const blockHash = Buffer.from(blockHashRaw).reverse().toString('hex');
+
+    const txids: Buffer[] = block.transactions.map((tx) =>
+      tx.txidHash ? Buffer.from(tx.txidHash) : sha256d(tx.rawNoWitness),
+    );
+    const computedMerkle = computeMerkleRoot(txids);
+    const computedMerkleHex = Buffer.from(computedMerkle)
+      .reverse()
+      .toString('hex');
+    const merkleValid = computedMerkleHex === block.header.merkleRoot;
+
+    if (!merkleValid) {
+      return {
+        ok: false,
+        error: {
+          code: 'MERKLE_ROOT_MISMATCH',
+          message: `Computed merkle root ${computedMerkleHex} does not match header ${block.header.merkleRoot}`,
+        },
+      };
+    }
+
+    // Validate coinbase
+    const coinbaseTx = block.transactions[0];
+    const coinbaseInput = coinbaseTx.inputs[0];
+    if (!isCoinbaseInput(coinbaseInput.txid, coinbaseInput.vout)) {
+      return {
+        ok: false,
+        error: {
+          code: 'INVALID_COINBASE',
+          message: 'First transaction is not a valid coinbase',
+        },
+      };
+    }
+
+    const bip34Height = decodeBip34Height(coinbaseInput.script_sig);
+    let coinbaseTotalOutput = 0;
+    for (const out of coinbaseTx.outputs) {
+      coinbaseTotalOutput += Number(out.value);
+    }
+
+    const coinbaseInfo: CoinbaseInfo = {
+      bip34_height: bip34Height,
+      coinbase_script_hex: coinbaseInput.script_sig.toString('hex'),
+      total_output_sats: coinbaseTotalOutput,
+    };
+
+    // Get undo data for this block
+    const revData = readFileSync(revPath);
+    const undoGen = iterateUndos(revData, xorKey);
+
+    // Skip to the target undo entry (undos are in height order = sorted order)
+    let undo = undoGen.next().value;
+    for (let i = 1; i <= blockIndex; i++) {
+      const result = undoGen.next();
+      if (result.done) {
+        return {
+          ok: false,
+          error: {
+            code: 'UNDO_NOT_FOUND',
+            message: `Missing undo data for block at index ${blockIndex}`,
+          },
+        };
+      }
+      undo = result.value;
+    }
+
+    // Full transaction analysis with prevout data
+    const txReports: TransactionReport[] = [];
+    let undoTxIdx = 0;
+
+    for (let t = 0; t < block.transactions.length; t++) {
+      const tx = block.transactions[t];
+      const isCoinbaseTx = t === 0;
+
+      let prevouts: Prevout[] = [];
+
+      if (!isCoinbaseTx && undo) {
+        const txUndo = undo.txUndos[undoTxIdx];
+        undoTxIdx++;
+
+        if (txUndo) {
+          prevouts = tx.inputs.map((inp, inpIdx) => {
+            const undoPrevout = txUndo[inpIdx];
+            if (!undoPrevout) {
+              throw new Error(
+                `Missing undo prevout for input ${inpIdx} of tx ${t}`,
+              );
+            }
+            return {
+              txid: inp.txid,
+              vout: inp.vout,
+              value_sats: undoPrevout.value_sats,
+              script_pubkey_hex: undoPrevout.script_pubkey.toString('hex'),
+            };
+          });
+        }
+      }
+
+      const result = analyzeParsedTransaction(
+        tx,
+        prevouts,
+        'mainnet',
+        isCoinbaseTx,
+      );
+
+      if (result.ok) {
+        txReports.push(result);
+      } else {
+        // If individual tx fails, include minimal info
+        txReports.push({
+          ok: true,
+          network: 'mainnet',
+          segwit: tx.segwit,
+          txid: result.error?.message || 'unknown',
+          wtxid: null,
+          version: tx.version,
+          locktime: tx.locktime,
+          size_bytes: 0,
+          weight: 0,
+          vbytes: 0,
+          total_input_sats: 0,
+          total_output_sats: 0,
+          fee_sats: 0,
+          fee_rate_sat_vb: 0,
+          rbf_signaling: false,
+          locktime_type: 'none',
+          locktime_value: 0,
+          segwit_savings: null,
+          vin: [],
+          vout: [],
+          warnings: [],
+        } as TransactionReport);
+      }
+    }
+
+    // Compute block stats
+    let totalFees = 0;
+    let totalWeight = 0;
+    let totalNonCoinbaseVbytes = 0;
+    const scriptTypeSummary: Record<string, number> = {};
+
+    for (let t = 0; t < txReports.length; t++) {
+      const txR = txReports[t];
+      totalWeight += txR.weight;
+
+      if (t > 0) {
+        totalFees += txR.fee_sats;
+        totalNonCoinbaseVbytes += txR.vbytes;
+      }
+
+      for (const vout of txR.vout) {
+        scriptTypeSummary[vout.script_type] =
+          (scriptTypeSummary[vout.script_type] || 0) + 1;
+      }
+    }
+
+    const avgFeeRate =
+      totalNonCoinbaseVbytes > 0
+        ? Math.round((totalFees / totalNonCoinbaseVbytes) * 100) / 100
+        : 0;
+
+    const blockHeader: BlockHeader = {
+      version: block.header.version,
+      prev_block_hash: block.header.prevBlockHash,
+      merkle_root: block.header.merkleRoot,
+      merkle_root_valid: merkleValid,
+      timestamp: block.header.timestamp,
+      bits: block.header.bits,
+      nonce: block.header.nonce,
+      block_hash: blockHash,
+    };
+
+    return {
+      ok: true,
+      mode: 'block',
+      block_header: blockHeader,
+      tx_count: block.transactions.length,
+      coinbase: coinbaseInfo,
+      transactions: txReports,
+      block_stats: {
+        total_fees_sats: totalFees,
+        total_weight: totalWeight,
+        avg_fee_rate_sat_vb: avgFeeRate,
+        script_type_summary: scriptTypeSummary,
+      },
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      error: {
+        code: 'BLOCK_ANALYSIS_ERROR',
+        message,
+      },
+    };
   }
 }

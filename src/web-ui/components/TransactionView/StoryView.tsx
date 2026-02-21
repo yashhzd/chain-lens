@@ -9,6 +9,7 @@ import { Tooltip } from '../common/Tooltip';
 
 interface StoryViewProps {
   tx: TransactionReport;
+  btcPrice?: number | null;
 }
 
 function StoryCard({ title, children, delay = 0 }: {
@@ -31,7 +32,7 @@ function StoryCard({ title, children, delay = 0 }: {
   );
 }
 
-function describeTx(tx: TransactionReport): string {
+function describeTx(tx: TransactionReport, btcPrice?: number | null): string {
   const inputCount = tx.vin.length;
   const nonOpReturnOutputs = tx.vout.filter(v => v.script_type !== 'op_return');
   const hasOpReturn = tx.vout.some(v => v.script_type === 'op_return');
@@ -44,16 +45,16 @@ function describeTx(tx: TransactionReport): string {
     desc += ` and includes an OP_RETURN data output`;
   }
 
-  desc += `. Total value moved: ${formatSats(tx.total_output_sats)}.`;
+  desc += `. Total value moved: ${formatSats(tx.total_output_sats, btcPrice)}.`;
   return desc;
 }
 
-export function StoryView({ tx }: StoryViewProps) {
+export function StoryView({ tx, btcPrice }: StoryViewProps) {
   return (
     <div className="space-y-4">
       {/* What happened? */}
       <StoryCard title="What happened?" delay={0}>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{describeTx(tx)}</p>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{describeTx(tx, btcPrice)}</p>
         <div className="flex flex-wrap gap-3 mt-4">
           {[
             { label: 'Network', value: tx.network },
@@ -91,7 +92,7 @@ export function StoryView({ tx }: StoryViewProps) {
               </div>
               <div className="text-right shrink-0 ml-4">
                 <p className="text-sm font-mono font-semibold text-[var(--text-primary)]">
-                  {formatSats(v.prevout.value_sats)}
+                  {formatSats(v.prevout.value_sats, btcPrice)}
                 </p>
               </div>
             </div>
@@ -120,7 +121,7 @@ export function StoryView({ tx }: StoryViewProps) {
               </div>
               <div className="text-right shrink-0 ml-4">
                 <p className="text-sm font-mono font-semibold text-[var(--green)]">
-                  {formatSats(v.value_sats)}
+                  {formatSats(v.value_sats, btcPrice)}
                 </p>
               </div>
             </div>
@@ -130,7 +131,7 @@ export function StoryView({ tx }: StoryViewProps) {
 
       {/* What did it cost? */}
       <StoryCard title="What did it cost?" delay={0.24}>
-        <FeeBreakdown tx={tx} />
+        <FeeBreakdown tx={tx} btcPrice={btcPrice} />
       </StoryCard>
 
       {/* Anything risky? */}

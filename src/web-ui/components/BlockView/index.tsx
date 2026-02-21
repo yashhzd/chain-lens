@@ -7,6 +7,7 @@ import { TransactionView } from '../TransactionView';
 interface BlockViewProps {
   block: BlockReport;
   onBack: () => void;
+  btcPrice?: number | null;
 }
 
 function StatCard({ label, value, subValue, color = 'var(--text-primary)' }: {
@@ -96,16 +97,19 @@ function ScriptDistribution({ summary }: { summary: Record<string, number> }) {
   );
 }
 
-export function BlockView({ block, onBack }: BlockViewProps) {
+export function BlockView({ block, onBack, btcPrice }: BlockViewProps) {
   const [expandedTx, setExpandedTx] = useState<number | null>(null);
 
+  // Only expand if the transaction has full data (vin/vout)
   const expandedTransaction = expandedTx !== null ? block.transactions[expandedTx] : null;
+  const hasFullData = expandedTransaction && expandedTransaction.vin && expandedTransaction.vout;
 
-  if (expandedTransaction) {
+  if (hasFullData) {
     return (
       <TransactionView
         tx={expandedTransaction}
         onBack={() => setExpandedTx(null)}
+        btcPrice={btcPrice}
       />
     );
   }
@@ -181,7 +185,7 @@ export function BlockView({ block, onBack }: BlockViewProps) {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Transactions" value={block.tx_count.toString()} color="var(--btc)" />
-        <StatCard label="Total Fees" value={formatSats(block.block_stats.total_fees_sats)} color="var(--btc)" />
+        <StatCard label="Total Fees" value={formatSats(block.block_stats.total_fees_sats, btcPrice)} color="var(--btc)" />
         <StatCard label="Total Weight" value={block.block_stats.total_weight.toLocaleString()} subValue="weight units" />
         <StatCard label="Avg Fee Rate" value={`${block.block_stats.avg_fee_rate_sat_vb.toFixed(2)}`} subValue="sat/vB" color="var(--green)" />
       </div>
@@ -196,7 +200,7 @@ export function BlockView({ block, onBack }: BlockViewProps) {
           </div>
           <div>
             <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Reward + Fees</span>
-            <p className="font-mono text-[var(--green)] mt-0.5">{formatSats(block.coinbase.total_output_sats)}</p>
+            <p className="font-mono text-[var(--green)] mt-0.5">{formatSats(block.coinbase.total_output_sats, btcPrice)}</p>
           </div>
         </div>
         <div>
@@ -230,17 +234,21 @@ export function BlockView({ block, onBack }: BlockViewProps) {
                     {txItem.segwit && (
                       <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--green-dim)] text-[var(--green)]">SW</span>
                     )}
-                    <span className="text-[10px] font-mono text-[var(--text-ghost)]">
-                      {txItem.vin.length} in / {txItem.vout.length} out
-                    </span>
+                    {txItem.vin && txItem.vout && (
+                      <span className="text-[10px] font-mono text-[var(--text-ghost)]">
+                        {txItem.vin.length} in / {txItem.vout.length} out
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] font-mono text-[var(--text-secondary)] truncate group-hover:text-[var(--btc)] transition-colors">
                     {txItem.txid}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-mono font-medium text-[var(--text-primary)]">{formatSats(txItem.total_output_sats)}</p>
-                  <p className="text-[10px] font-mono text-[var(--text-ghost)]">fee: {txItem.fee_sats} sats</p>
+                  {txItem.total_output_sats != null && (
+                    <p className="text-sm font-mono font-medium text-[var(--text-primary)]">{formatSats(txItem.total_output_sats, btcPrice)}</p>
+                  )}
+                  <p className="text-[10px] font-mono text-[var(--text-ghost)]">fee: {formatSats(txItem.fee_sats, btcPrice)}</p>
                 </div>
               </div>
             </motion.button>

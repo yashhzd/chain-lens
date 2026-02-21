@@ -6,9 +6,10 @@ import { ScriptBadge } from './ScriptBadge';
 
 interface FlowDiagramProps {
   tx: TransactionReport;
+  btcPrice?: number | null;
 }
 
-function InputCard({ vin, index }: { vin: TransactionReport['vin'][0]; index: number }) {
+function InputCard({ vin, index, btcPrice }: { vin: TransactionReport['vin'][0]; index: number; btcPrice?: number | null }) {
   return (
     <motion.div
       initial={{ opacity: 0, x: -30 }}
@@ -24,13 +25,13 @@ function InputCard({ vin, index }: { vin: TransactionReport['vin'][0]; index: nu
         {vin.address ? shortenAddress(vin.address, 10) : 'N/A'}
       </p>
       <p className="text-sm font-mono font-semibold text-[var(--text-primary)]">
-        {formatSats(vin.prevout.value_sats)}
+        {formatSats(vin.prevout.value_sats, btcPrice)}
       </p>
     </motion.div>
   );
 }
 
-function OutputCard({ vout }: { vout: TransactionReport['vout'][0] }) {
+function OutputCard({ vout, btcPrice }: { vout: TransactionReport['vout'][0]; btcPrice?: number | null }) {
   return (
     <motion.div
       initial={{ opacity: 0, x: 30 }}
@@ -46,13 +47,13 @@ function OutputCard({ vout }: { vout: TransactionReport['vout'][0] }) {
         {vout.address ? shortenAddress(vout.address, 10) : vout.script_type === 'op_return' ? 'OP_RETURN' : 'N/A'}
       </p>
       <p className="text-sm font-mono font-semibold text-[var(--green)]">
-        {formatSats(vout.value_sats)}
+        {formatSats(vout.value_sats, btcPrice)}
       </p>
     </motion.div>
   );
 }
 
-export function FlowDiagram({ tx }: FlowDiagramProps) {
+export function FlowDiagram({ tx, btcPrice }: FlowDiagramProps) {
   const maxItems = Math.max(tx.vin.length, tx.vout.length + 1);
   const svgHeight = maxItems * 80 + 40;
 
@@ -88,7 +89,7 @@ export function FlowDiagram({ tx }: FlowDiagramProps) {
             <div className="space-y-3 pr-2">
               <p className="text-[10px] font-mono font-medium text-[var(--text-ghost)] uppercase tracking-[0.2em] mb-3 text-center">Inputs</p>
               {tx.vin.map((v, i) => (
-                <InputCard key={i} vin={v} index={i} />
+                <InputCard key={i} vin={v} index={i} btcPrice={btcPrice} />
               ))}
             </div>
 
@@ -141,7 +142,7 @@ export function FlowDiagram({ tx }: FlowDiagramProps) {
             <div className="space-y-3 pl-2">
               <p className="text-[10px] font-mono font-medium text-[var(--text-ghost)] uppercase tracking-[0.2em] mb-3 text-center">Outputs</p>
               {tx.vout.map((v) => (
-                <OutputCard key={v.n} vout={v} />
+                <OutputCard key={v.n} vout={v} btcPrice={btcPrice} />
               ))}
               {/* Fee output */}
               <motion.div
@@ -153,7 +154,7 @@ export function FlowDiagram({ tx }: FlowDiagramProps) {
                 <span className="text-[10px] font-mono text-[var(--btc)] opacity-60 uppercase tracking-wider">Miner Fee</span>
                 <span className="text-[11px] font-mono text-[var(--btc)] opacity-60">{tx.fee_rate_sat_vb} sat/vB</span>
                 <span className="text-sm font-mono font-semibold text-[var(--btc)]">
-                  {formatSats(tx.fee_sats)}
+                  {formatSats(tx.fee_sats, btcPrice)}
                 </span>
               </motion.div>
             </div>
@@ -167,7 +168,7 @@ export function FlowDiagram({ tx }: FlowDiagramProps) {
           <p className="text-[10px] font-mono font-medium text-[var(--text-ghost)] uppercase tracking-[0.2em] mb-3">Inputs</p>
           <div className="space-y-2">
             {tx.vin.map((v, i) => (
-              <InputCard key={i} vin={v} index={i} />
+              <InputCard key={i} vin={v} index={i} btcPrice={btcPrice} />
             ))}
           </div>
         </div>
@@ -185,7 +186,7 @@ export function FlowDiagram({ tx }: FlowDiagramProps) {
           <p className="text-[10px] font-mono font-medium text-[var(--text-ghost)] uppercase tracking-[0.2em] mb-3">Outputs</p>
           <div className="space-y-2">
             {tx.vout.map((v) => (
-              <OutputCard key={v.n} vout={v} />
+              <OutputCard key={v.n} vout={v} btcPrice={btcPrice} />
             ))}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -194,7 +195,7 @@ export function FlowDiagram({ tx }: FlowDiagramProps) {
               className="flex flex-col gap-1 p-3 rounded-lg border border-dashed border-[rgba(247,147,26,0.2)] bg-[var(--btc-dim)]"
             >
               <span className="text-[10px] font-mono text-[var(--btc)] opacity-60 uppercase tracking-wider">Miner Fee</span>
-              <span className="text-sm font-mono font-semibold text-[var(--btc)]">{formatSats(tx.fee_sats)}</span>
+              <span className="text-sm font-mono font-semibold text-[var(--btc)]">{formatSats(tx.fee_sats, btcPrice)}</span>
               <span className="text-[11px] font-mono text-[var(--btc)] opacity-60">{tx.fee_rate_sat_vb} sat/vB</span>
             </motion.div>
           </div>

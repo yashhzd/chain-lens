@@ -1,9 +1,34 @@
-export function formatSats(sats: number): string {
+export function satsToUsd(sats: number, btcPriceUsd: number): string {
+  const usd = (sats / 100_000_000) * btcPriceUsd;
+  if (usd < 0.01) return '~$<0.01';
+  return `~$${usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export async function fetchBtcPrice(): Promise<number | null> {
+  try {
+    const res = await fetch(
+      'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd',
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.bitcoin?.usd ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function formatSats(sats: number, btcPriceUsd?: number | null): string {
+  let base: string;
   if (sats >= 100_000_000) {
     const btc = sats / 100_000_000;
-    return `${btc.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 8 })} BTC`;
+    base = `${btc.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 8 })} BTC`;
+  } else {
+    base = `${sats.toLocaleString()} sats`;
   }
-  return `${sats.toLocaleString()} sats`;
+  if (btcPriceUsd) {
+    return `${base} (${satsToUsd(sats, btcPriceUsd)})`;
+  }
+  return base;
 }
 
 export function shortenTxid(txid: string, chars = 8): string {

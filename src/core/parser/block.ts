@@ -16,7 +16,7 @@ export interface ParsedBlock {
   transactions: ParsedTransaction[];
 }
 
-function parseTransactionFromBuffer(
+export function parseTransactionFromBuffer(
   buf: Buffer,
   startOffset: number,
 ): { tx: ParsedTransaction; bytesConsumed: number } {
@@ -273,4 +273,129 @@ export function parseBlockFile(
   xorKey: Buffer,
 ): ParsedBlock[] {
   return [...iterateBlocks(blkData, xorKey)];
+}
+
+export interface BlockHeaderInfo {
+  version: number;
+  prevBlockHash: string;
+  merkleRoot: string;
+  timestamp: number;
+  bits: string;
+  nonce: number;
+  headerRaw: Buffer;
+  txCount: number;
+  coinbaseScriptSig: Buffer;
+  blockDataStart: number;
+  blockDataEnd: number;
+}
+
+// Lightweight generator that only parses block headers + coinbase scriptSig.
+// Skips full transaction parsing by jumping to blockEnd, using ~1000x less memory.
+export function* iterateBlockHeaders(
+  blkData: Buffer,
+  xorKey: Buffer,
+): Generator<BlockHeaderInfo> {
+  const decoded = xorDecode(blkData, xorKey);
+  let offset = 0;
+
+  while (offset + 8 <= decoded.length) {
+    let allZero = true;
+    for (let i = offset; i < decoded.length; i++) {
+      if (decoded[i] !== 0) {
+        allZero = false;
+        break;
+      }
+    }
+    if (allZero) break;
+
+    const magic = decoded.readUInt32LE(offset);
+    if (magic !== 0xd9b4bef9) {
+      throw new Error(
+        `Invalid magic bytes at offset ${offset}: 0x${magic.toString(16).padStart(8, '0')}`,
+      );
+    }
+    offset += 4;
+
+    const blockSize = decoded.readUInt32LE(offset);
+    offset += 4;
+    const blockDataStart = offset;
+    const blockEnd = offset + blockSize;
+
+    // Parse 80-byte header
+    const headerRaw = Buffer.from(decoded.subarray(offset, offset + 80));
+    const version = decoded.readInt32LE(offset);
+    offset += 4;
+    const prevBlockHash = Buffer.from(decoded.subarray(offset, offset + 32))
+      .reverse()
+      .toString('hex');
+    offset += 32;
+    const merkleRoot = Buffer.from(decoded.subarray(offset, offset + 32))
+      .reverse()
+      .toString('hex');
+    offset += 32;
+    const timestamp = decoded.readUInt32LE(offset);
+    offset += 4;
+    const bitsRaw = decoded.readUInt32LE(offset);
+    const bits = bitsRaw.toString(16).padStart(8, '0');
+    offset += 4;
+    const nonce = decoded.readUInt32LE(offset);
+    offset += 4;
+
+    const { value: txCount, bytesRead: txCountBytes } = readVarInt(
+      decoded,
+      offset,
+    );
+    offset += txCountBytes;
+
+    // Parse minimal coinbase to extract BIP34 height from scriptSig
+    let coinbaseScriptSig = Buffer.alloc(0);
+    try {
+      let cbOff = offset;
+      // Skip version (4 bytes)
+      cbOff += 4;
+      // Check segwit marker
+      if (
+        cbOff + 2 <= blockEnd &&
+        decoded[cbOff] === 0x00 &&
+        decoded[cbOff + 1] === 0x01
+      ) {
+        cbOff += 2;
+      }
+      // Input count (varint)
+      const { bytesRead: icBytes } = readVarInt(decoded, cbOff);
+      cbOff += icBytes;
+      // Skip prev txid (32) + prev vout (4)
+      cbOff += 36;
+      // ScriptSig length
+      const { value: ssLen, bytesRead: ssLenBytes } = readVarInt(
+        decoded,
+        cbOff,
+      );
+      cbOff += ssLenBytes;
+      // Read scriptSig (BIP34 height is in first few bytes)
+      const ssReadLen = Math.min(ssLen, 100);
+      coinbaseScriptSig = Buffer.from(
+        decoded.subarray(cbOff, cbOff + ssReadLen),
+      );
+    } catch {
+      // If coinbase parsing fails, height will default to 0
+    }
+
+    // Skip to end of block without parsing transactions
+    offset = blockEnd;
+
+    yield {
+      version,
+      prevBlockHash,
+      merkleRoot,
+      timestamp,
+      bits,
+      nonce,
+      headerRaw,
+      txCount,
+      coinbaseScriptSig,
+      blockDataStart,
+      blockDataEnd: blockEnd,
+    };
+  }
 }

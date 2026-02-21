@@ -6,9 +6,10 @@ import { Tooltip } from '../common/Tooltip';
 
 interface FeeBreakdownProps {
   tx: TransactionReport;
+  btcPrice?: number | null;
 }
 
-export function FeeBreakdown({ tx }: FeeBreakdownProps) {
+export function FeeBreakdown({ tx, btcPrice }: FeeBreakdownProps) {
   const totalInput = tx.total_input_sats;
   const totalOutput = tx.total_output_sats;
   const fee = tx.fee_sats;
@@ -19,7 +20,7 @@ export function FeeBreakdown({ tx }: FeeBreakdownProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between text-[12px] text-[var(--text-muted)]">
-        <span>Total Input: <span className="text-[var(--text-primary)] font-medium font-mono">{formatSats(totalInput)}</span></span>
+        <span>Total Input: <span className="text-[var(--text-primary)] font-medium font-mono">{formatSats(totalInput, btcPrice)}</span></span>
         <span><Tooltip term="Fee">Fee</Tooltip> Rate: <span className="text-[var(--btc)] font-medium font-mono">{tx.fee_rate_sat_vb} sat/vB</span></span>
       </div>
 
@@ -57,13 +58,13 @@ export function FeeBreakdown({ tx }: FeeBreakdownProps) {
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#34d399] to-[#059669]" />
           <span className="text-[var(--text-secondary)]">Outputs</span>
-          <span className="font-medium font-mono text-[var(--text-primary)]">{formatSats(totalOutput)}</span>
+          <span className="font-medium font-mono text-[var(--text-primary)]">{formatSats(totalOutput, btcPrice)}</span>
           <span className="text-[var(--text-ghost)]">({pctString(outputPct)})</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#F7931A] to-[#e07c0e]" />
           <span className="text-[var(--text-secondary)]">Fee</span>
-          <span className="font-medium font-mono text-[var(--btc)]">{formatSats(fee)}</span>
+          <span className="font-medium font-mono text-[var(--btc)]">{formatSats(fee, btcPrice)}</span>
           <span className="text-[var(--text-ghost)]">({pctString(feePct)})</span>
         </div>
       </div>

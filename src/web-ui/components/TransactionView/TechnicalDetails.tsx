@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TransactionReport } from '../../types';
+import { formatSats } from '../../utils';
 import { ScriptBadge } from './ScriptBadge';
 import { SegwitSavings } from './SegwitSavings';
 import { TimelockInfo } from './TimelockInfo';
@@ -8,6 +9,7 @@ import { JsonViewer } from '../common/JsonViewer';
 
 interface TechnicalDetailsProps {
   tx: TransactionReport;
+  btcPrice?: number | null;
 }
 
 function Section({ title, defaultOpen = false, children }: {
@@ -81,7 +83,7 @@ function HexDisplay({ label, hex }: { label: string; hex: string }) {
   );
 }
 
-export function TechnicalDetails({ tx }: TechnicalDetailsProps) {
+export function TechnicalDetails({ tx, btcPrice }: TechnicalDetailsProps) {
   return (
     <div className="space-y-3">
       {/* Transaction IDs */}
@@ -171,7 +173,7 @@ export function TechnicalDetails({ tx }: TechnicalDetailsProps) {
                   <span className="text-[11px] font-mono text-[var(--text-ghost)]">Output #{v.n}</span>
                   <ScriptBadge type={v.script_type} size="md" />
                 </div>
-                <span className="text-sm font-mono font-semibold text-[var(--green)]">{v.value_sats.toLocaleString()} sats</span>
+                <span className="text-sm font-mono font-semibold text-[var(--green)]">{formatSats(v.value_sats, btcPrice)}</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-[12px]">
@@ -180,8 +182,8 @@ export function TechnicalDetails({ tx }: TechnicalDetailsProps) {
                   <p className="font-mono text-[var(--text-secondary)] break-all mt-0.5">{v.address || 'N/A'}</p>
                 </div>
                 <div>
-                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Value (sats)</span>
-                  <p className="font-mono text-[var(--text-primary)] mt-0.5">{v.value_sats.toLocaleString()}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Value</span>
+                  <p className="font-mono text-[var(--text-primary)] mt-0.5">{formatSats(v.value_sats, btcPrice)}</p>
                 </div>
               </div>
 

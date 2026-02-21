@@ -114,5 +114,13 @@ export interface BlockReport {
   block_stats: BlockStats;
 }
 
+export interface BlockSummary {
+  index: number;
+  block_hash: string;
+  height: number;
+  tx_count: number;
+  timestamp: number;
+}
+
 export type AnalysisResult = TransactionReport | ErrorReport;
 export type BlockAnalysisResult = BlockReport | ErrorReport;
