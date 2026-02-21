@@ -15,10 +15,34 @@ interface TransactionViewProps {
 
 type Tab = 'story' | 'flow' | 'technical';
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'story', label: 'Story', icon: '\uD83D\uDCD6' },
-  { id: 'flow', label: 'Flow Diagram', icon: '\u21C4' },
-  { id: 'technical', label: 'Technical', icon: '\u2699' },
+const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
+  {
+    id: 'story',
+    label: 'Story',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+      </svg>
+    ),
+  },
+  {
+    id: 'flow',
+    label: 'Flow',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+      </svg>
+    ),
+  },
+  {
+    id: 'technical',
+    label: 'Technical',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+      </svg>
+    ),
+  },
 ];
 
 export function TransactionView({ tx, onBack, compact = false }: TransactionViewProps) {
@@ -36,83 +60,91 @@ export function TransactionView({ tx, onBack, compact = false }: TransactionView
         {!compact && (
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-xs text-[#525252] hover:text-[#F7931A] transition-colors group"
+            className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--btc)] transition-colors group font-mono"
           >
-            <span className="group-hover:-translate-x-1 transition-transform">{'\u2190'}</span>
-            Back to analyzer
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="group-hover:-translate-x-1 transition-transform">
+              <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            back
           </button>
         )}
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 mb-2">
-              <h2 className="text-lg font-bold text-[#e5e5e5] tracking-tight">
-                Transaction
-              </h2>
-              {tx.segwit && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[rgba(34,197,94,0.15)] text-[#22c55e] border border-[rgba(34,197,94,0.3)]">
-                  SegWit
-                </span>
-              )}
-              {tx.rbf_signaling && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[rgba(234,179,8,0.15)] text-[#eab308] border border-[rgba(234,179,8,0.3)]">
-                  RBF
-                </span>
-              )}
-              {tx.warnings.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[rgba(239,68,68,0.15)] text-[#ef4444] border border-[rgba(239,68,68,0.3)]">
-                  {tx.warnings.length} warning{tx.warnings.length !== 1 ? 's' : ''}
-                </span>
-              )}
+        {/* TX info header */}
+        <div className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)]">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 mb-2.5">
+                <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">
+                  Transaction
+                </h2>
+                {tx.segwit && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--green-dim)] text-[var(--green)] border border-[rgba(52,211,153,0.2)]">
+                    SegWit
+                  </span>
+                )}
+                {tx.rbf_signaling && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--yellow-dim)] text-[var(--yellow)] border border-[rgba(251,191,36,0.2)]">
+                    RBF
+                  </span>
+                )}
+                {tx.warnings.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--red-dim)] text-[var(--red)] border border-[rgba(251,113,133,0.2)]">
+                    {tx.warnings.length} warning{tx.warnings.length !== 1 ? 's' : ''}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] font-mono text-[var(--btc)] break-all leading-relaxed opacity-80">{tx.txid}</p>
             </div>
-            <p className="text-xs font-mono text-[#F7931A] break-all">{tx.txid}</p>
+
+            <div className="flex items-center gap-5 shrink-0">
+              <div className="text-right">
+                <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-0.5">Fee</p>
+                <p className="text-sm font-mono font-bold text-[var(--btc)]">{formatSats(tx.fee_sats)}</p>
+              </div>
+              <div className="w-px h-8 bg-[var(--border-dim)]" />
+              <div className="text-right">
+                <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-0.5">Value</p>
+                <p className="text-sm font-mono font-bold text-[var(--green)]">{formatSats(tx.total_output_sats)}</p>
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="text-right">
-              <p className="text-[10px] text-[#525252] uppercase tracking-wider">Fee</p>
-              <p className="text-sm font-mono font-semibold text-[#F7931A]">{formatSats(tx.fee_sats)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] text-[#525252] uppercase tracking-wider">Value</p>
-              <p className="text-sm font-mono font-semibold text-[#22c55e]">{formatSats(tx.total_output_sats)}</p>
-            </div>
+          {/* Script types flow */}
+          <div className="flex flex-wrap items-center gap-1.5 mt-4 pt-3 border-t border-[var(--border-dim)]">
+            {tx.vin.map((v, i) => (
+              <ScriptBadge key={`in-${i}`} type={v.script_type} />
+            ))}
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="mx-1 text-[var(--text-ghost)]">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            {tx.vout.map((v) => (
+              <ScriptBadge key={`out-${v.n}`} type={v.script_type} />
+            ))}
           </div>
-        </div>
-
-        {/* Summary stats row */}
-        <div className="flex flex-wrap gap-2">
-          {tx.vin.map((v, i) => (
-            <ScriptBadge key={`in-${i}`} type={v.script_type} />
-          ))}
-          <span className="text-[#525252] text-xs self-center">{'\u2192'}</span>
-          {tx.vout.map((v) => (
-            <ScriptBadge key={`out-${v.n}`} type={v.script_type} />
-          ))}
         </div>
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 p-1 rounded-xl bg-[#111111] border border-[#1a1a1a]">
+      <div className="flex border-b border-[var(--border-dim)]">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`relative flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors
+            className={`relative flex items-center gap-2 px-5 py-3 text-[13px] font-medium transition-colors
               ${activeTab === tab.id
-                ? 'text-[#e5e5e5]'
-                : 'text-[#525252] hover:text-[#737373]'
+                ? 'text-[var(--btc)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
               }`}
           >
+            <span className="opacity-70">{tab.icon}</span>
+            <span className="hidden sm:inline">{tab.label}</span>
             {activeTab === tab.id && (
               <motion.div
-                layoutId="active-tab"
-                className="absolute inset-0 rounded-lg bg-[#1a1a1a] border border-[#262626]"
+                layoutId="tab-underline"
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--btc)]"
                 transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
               />
             )}
-            <span className="relative z-10">{tab.icon}</span>
-            <span className="relative z-10 hidden sm:inline">{tab.label}</span>
           </button>
         ))}
       </div>
@@ -121,9 +153,9 @@ export function TransactionView({ tx, onBack, compact = false }: TransactionView
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
+          exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
           {activeTab === 'story' && <StoryView tx={tx} />}

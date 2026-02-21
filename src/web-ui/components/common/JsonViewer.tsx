@@ -19,25 +19,25 @@ function JsonNode({ keyName, value, depth }: { keyName?: string; value: unknown;
   const indent = depth * 16;
 
   const renderValue = () => {
-    if (value === null) return <span className="text-[#525252] italic">null</span>;
-    if (typeof value === 'boolean') return <span className="text-[#a855f7]">{String(value)}</span>;
-    if (typeof value === 'number') return <span className="text-[#22c55e]">{value}</span>;
+    if (value === null) return <span className="text-[var(--text-ghost)] italic">null</span>;
+    if (typeof value === 'boolean') return <span className="text-[#c084fc]">{String(value)}</span>;
+    if (typeof value === 'number') return <span className="text-[var(--green)]">{value}</span>;
     if (typeof value === 'string') {
       const isHex = /^[0-9a-f]+$/i.test(value) && value.length > 16;
       const isTxid = /^[0-9a-f]{64}$/i.test(value);
       if (isTxid || isHex) {
-        return <span className="text-[#F7931A] font-mono text-xs break-all">&quot;{value}&quot;</span>;
+        return <span className="text-[var(--btc)] font-mono text-[11px] break-all opacity-80">&quot;{value}&quot;</span>;
       }
       return <span className="text-[#60a5fa]">&quot;{value}&quot;</span>;
     }
-    return <span className="text-[#e5e5e5]">{String(value)}</span>;
+    return <span className="text-[var(--text-primary)]">{String(value)}</span>;
   };
 
   if (!isExpandable) {
     return (
-      <div className="flex items-start gap-1 py-0.5 font-mono text-xs" style={{ paddingLeft: indent }}>
+      <div className="flex items-start gap-1 py-0.5 font-mono text-[11px]" style={{ paddingLeft: indent }}>
         {keyName !== undefined && (
-          <span className="text-[#737373] shrink-0">&quot;{keyName}&quot;: </span>
+          <span className="text-[var(--text-muted)] shrink-0">&quot;{keyName}&quot;: </span>
         )}
         {renderValue()}
       </div>
@@ -52,15 +52,15 @@ function JsonNode({ keyName, value, depth }: { keyName?: string; value: unknown;
     <div style={{ paddingLeft: indent }}>
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-1 py-0.5 font-mono text-xs hover:text-[#F7931A] transition-colors w-full text-left"
+        className="flex items-center gap-1 py-0.5 font-mono text-[11px] hover:text-[var(--btc)] transition-colors w-full text-left"
       >
         <span className={`text-[10px] transition-transform ${expanded ? 'rotate-90' : ''}`}>
           {'\u25B6'}
         </span>
         {keyName !== undefined && (
-          <span className="text-[#737373]">&quot;{keyName}&quot;: </span>
+          <span className="text-[var(--text-muted)]">&quot;{keyName}&quot;: </span>
         )}
-        <span className="text-[#525252]">
+        <span className="text-[var(--text-ghost)]">
           {bracket[0]} {!expanded && `... ${count} items ${bracket[1]}`}
         </span>
       </button>
@@ -80,7 +80,7 @@ function JsonNode({ keyName, value, depth }: { keyName?: string; value: unknown;
               : Object.entries(value as Record<string, unknown>).map(([k, v]) => (
                   <JsonNode key={k} keyName={k} value={v} depth={depth + 1} />
                 ))}
-            <div className="font-mono text-xs text-[#525252] py-0.5" style={{ paddingLeft: 16 }}>
+            <div className="font-mono text-[11px] text-[var(--text-ghost)] py-0.5" style={{ paddingLeft: 16 }}>
               {bracket[1]}
             </div>
           </motion.div>
@@ -92,7 +92,7 @@ function JsonNode({ keyName, value, depth }: { keyName?: string; value: unknown;
 
 export function JsonViewer({ data, initialExpanded = true, depth = 0 }: JsonViewerProps) {
   return (
-    <div className="bg-[#0a0a0a] rounded-lg border border-[#1a1a1a] p-4 overflow-auto max-h-[600px]">
+    <div className="bg-[var(--bg-surface)] rounded-lg border border-[var(--border-dim)] p-4 overflow-auto max-h-[600px]">
       <JsonNode value={data} depth={depth} />
     </div>
   );

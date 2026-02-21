@@ -18,21 +18,21 @@ export function FeeBreakdown({ tx }: FeeBreakdownProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs text-[#737373] mb-1">
-        <span>Total Input: <span className="text-[#e5e5e5] font-medium">{formatSats(totalInput)}</span></span>
-        <span><Tooltip term="Fee">Fee</Tooltip> Rate: <span className="text-[#F7931A] font-medium">{tx.fee_rate_sat_vb} sat/vB</span></span>
+      <div className="flex items-center justify-between text-[12px] text-[var(--text-muted)]">
+        <span>Total Input: <span className="text-[var(--text-primary)] font-medium font-mono">{formatSats(totalInput)}</span></span>
+        <span><Tooltip term="Fee">Fee</Tooltip> Rate: <span className="text-[var(--btc)] font-medium font-mono">{tx.fee_rate_sat_vb} sat/vB</span></span>
       </div>
 
       {/* Stacked bar */}
-      <div className="relative h-10 rounded-lg overflow-hidden bg-[#1a1a1a]">
+      <div className="relative h-10 rounded overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${outputPct}%` }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#22c55e] to-[#16a34a] flex items-center justify-center"
+          className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#34d399] to-[#059669] flex items-center justify-center"
         >
           {outputPct > 15 && (
-            <span className="text-[10px] font-medium text-white px-2 truncate">
+            <span className="text-[10px] font-medium text-white px-2 truncate font-mono">
               Output {pctString(outputPct)}
             </span>
           )}
@@ -41,11 +41,11 @@ export function FeeBreakdown({ tx }: FeeBreakdownProps) {
           initial={{ width: 0 }}
           animate={{ width: `${feePct}%` }}
           transition={{ duration: 0.8, ease: 'easeOut', delay: 0.3 }}
-          className="absolute inset-y-0 bg-gradient-to-r from-[#F7931A] to-[#e6830f] flex items-center justify-center"
+          className="absolute inset-y-0 bg-gradient-to-r from-[#F7931A] to-[#e07c0e] flex items-center justify-center"
           style={{ left: `${outputPct}%` }}
         >
           {feePct > 8 && (
-            <span className="text-[10px] font-medium text-white px-2 truncate">
+            <span className="text-[10px] font-medium text-white px-2 truncate font-mono">
               Fee {pctString(feePct)}
             </span>
           )}
@@ -53,18 +53,18 @@ export function FeeBreakdown({ tx }: FeeBreakdownProps) {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-6 text-xs">
+      <div className="flex items-center gap-6 text-[12px]">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#22c55e] to-[#16a34a]" />
-          <span className="text-[#a3a3a3]">Outputs</span>
-          <span className="font-medium text-[#e5e5e5]">{formatSats(totalOutput)}</span>
-          <span className="text-[#525252]">({pctString(outputPct)})</span>
+          <div className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#34d399] to-[#059669]" />
+          <span className="text-[var(--text-secondary)]">Outputs</span>
+          <span className="font-medium font-mono text-[var(--text-primary)]">{formatSats(totalOutput)}</span>
+          <span className="text-[var(--text-ghost)]">({pctString(outputPct)})</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#F7931A] to-[#e6830f]" />
-          <span className="text-[#a3a3a3]">Fee</span>
-          <span className="font-medium text-[#F7931A]">{formatSats(fee)}</span>
-          <span className="text-[#525252]">({pctString(feePct)})</span>
+          <div className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#F7931A] to-[#e07c0e]" />
+          <span className="text-[var(--text-secondary)]">Fee</span>
+          <span className="font-medium font-mono text-[var(--btc)]">{formatSats(fee)}</span>
+          <span className="text-[var(--text-ghost)]">({pctString(feePct)})</span>
         </div>
       </div>
     </div>

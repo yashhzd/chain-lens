@@ -11,24 +11,20 @@ interface StoryViewProps {
   tx: TransactionReport;
 }
 
-function StoryCard({ title, icon, children, delay = 0 }: {
+function StoryCard({ title, children, delay = 0 }: {
   title: string;
-  icon: string;
   children: React.ReactNode;
   delay?: number;
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay }}
-      className="rounded-xl border border-[#1a1a1a] bg-[#141414] overflow-hidden"
+      className="rounded-lg border border-[var(--border-dim)] bg-[var(--bg-elevated)] overflow-hidden"
     >
-      <div className="px-5 py-3 border-b border-[#1a1a1a] bg-[#111111]">
-        <div className="flex items-center gap-2">
-          <span className="text-base">{icon}</span>
-          <h3 className="text-sm font-semibold text-[#e5e5e5]">{title}</h3>
-        </div>
+      <div className="px-5 py-3 border-b border-[var(--border-dim)] bg-[var(--bg-surface)]">
+        <h3 className="text-[13px] font-semibold text-[var(--text-primary)] prompt">{title}</h3>
       </div>
       <div className="p-5">{children}</div>
     </motion.div>
@@ -37,7 +33,6 @@ function StoryCard({ title, icon, children, delay = 0 }: {
 
 function describeTx(tx: TransactionReport): string {
   const inputCount = tx.vin.length;
-  const outputCount = tx.vout.length;
   const nonOpReturnOutputs = tx.vout.filter(v => v.script_type !== 'op_return');
   const hasOpReturn = tx.vout.some(v => v.script_type === 'op_return');
 
@@ -57,46 +52,45 @@ export function StoryView({ tx }: StoryViewProps) {
   return (
     <div className="space-y-4">
       {/* What happened? */}
-      <StoryCard title="What happened?" icon={'\uD83D\uDCD6'} delay={0}>
-        <p className="text-sm text-[#a3a3a3] leading-relaxed">{describeTx(tx)}</p>
-        <div className="flex flex-wrap gap-4 mt-4">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0a0a0a]">
-            <span className="text-[10px] text-[#525252] uppercase tracking-wider">Network</span>
-            <span className="text-xs font-medium text-[#e5e5e5]">{tx.network}</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0a0a0a]">
-            <span className="text-[10px] text-[#525252] uppercase tracking-wider">Version</span>
-            <span className="text-xs font-mono text-[#e5e5e5]">{tx.version}</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0a0a0a]">
-            <span className="text-[10px] text-[#525252] uppercase tracking-wider">Size</span>
-            <span className="text-xs font-mono text-[#e5e5e5]">{tx.size_bytes} bytes</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0a0a0a]">
-            <Tooltip term="vbytes">
-              <span className="text-[10px] text-[#525252] uppercase tracking-wider">vBytes</span>
-            </Tooltip>
-            <span className="text-xs font-mono text-[#e5e5e5]">{tx.vbytes}</span>
-          </div>
+      <StoryCard title="What happened?" delay={0}>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{describeTx(tx)}</p>
+        <div className="flex flex-wrap gap-3 mt-4">
+          {[
+            { label: 'Network', value: tx.network },
+            { label: 'Version', value: String(tx.version), mono: true },
+            { label: 'Size', value: `${tx.size_bytes} bytes`, mono: true },
+            { label: 'vBytes', value: String(tx.vbytes), mono: true, tooltip: 'vbytes' },
+          ].map(({ label, value, mono, tooltip }) => (
+            <div key={label} className="flex items-center gap-2 px-3 py-2 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+              {tooltip ? (
+                <Tooltip term={tooltip}>
+                  <span className="text-[10px] text-[var(--text-ghost)] uppercase tracking-wider">{label}</span>
+                </Tooltip>
+              ) : (
+                <span className="text-[10px] text-[var(--text-ghost)] uppercase tracking-wider">{label}</span>
+              )}
+              <span className={`text-[12px] font-medium text-[var(--text-primary)] ${mono ? 'font-mono' : ''}`}>{value}</span>
+            </div>
+          ))}
         </div>
       </StoryCard>
 
       {/* Who sent? */}
-      <StoryCard title="Who sent?" icon={'\uD83D\uDCE4'} delay={0.1}>
-        <div className="space-y-3">
+      <StoryCard title="Who sent?" delay={0.08}>
+        <div className="space-y-2.5">
           {tx.vin.map((v, i) => (
-            <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#0a0a0a] border border-[#1a1a1a] hover:border-[#262626] transition-colors">
+            <div key={i} className="flex items-center justify-between p-3 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] hover:border-[var(--border-medium)] transition-colors">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] text-[#525252]">#{i}</span>
+                  <span className="text-[10px] font-mono text-[var(--text-ghost)]">#{i}</span>
                   <ScriptBadge type={v.script_type} />
                 </div>
-                <p className="text-xs font-mono text-[#a3a3a3] truncate" title={v.address || undefined}>
+                <p className="text-[12px] font-mono text-[var(--text-secondary)] truncate" title={v.address || undefined}>
                   {v.address ? shortenAddress(v.address, 14) : 'N/A'}
                 </p>
               </div>
               <div className="text-right shrink-0 ml-4">
-                <p className="text-sm font-mono font-semibold text-[#e5e5e5]">
+                <p className="text-sm font-mono font-semibold text-[var(--text-primary)]">
                   {formatSats(v.prevout.value_sats)}
                 </p>
               </div>
@@ -106,26 +100,26 @@ export function StoryView({ tx }: StoryViewProps) {
       </StoryCard>
 
       {/* Who received? */}
-      <StoryCard title="Who received?" icon={'\uD83D\uDCE5'} delay={0.2}>
-        <div className="space-y-3">
+      <StoryCard title="Who received?" delay={0.16}>
+        <div className="space-y-2.5">
           {tx.vout.map((v) => (
-            <div key={v.n} className="flex items-center justify-between p-3 rounded-lg bg-[#0a0a0a] border border-[#1a1a1a] hover:border-[#262626] transition-colors">
+            <div key={v.n} className="flex items-center justify-between p-3 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] hover:border-[var(--border-medium)] transition-colors">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] text-[#525252]">#{v.n}</span>
+                  <span className="text-[10px] font-mono text-[var(--text-ghost)]">#{v.n}</span>
                   <ScriptBadge type={v.script_type} />
                   {v.op_return_protocol && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1a1a1a] text-[#737373]">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-overlay)] text-[var(--text-muted)] font-mono">
                       {v.op_return_protocol}
                     </span>
                   )}
                 </div>
-                <p className="text-xs font-mono text-[#a3a3a3] truncate" title={v.address || undefined}>
+                <p className="text-[12px] font-mono text-[var(--text-secondary)] truncate" title={v.address || undefined}>
                   {v.address ? shortenAddress(v.address, 14) : v.script_type === 'op_return' ? 'Data Output (unspendable)' : 'N/A'}
                 </p>
               </div>
               <div className="text-right shrink-0 ml-4">
-                <p className="text-sm font-mono font-semibold text-[#22c55e]">
+                <p className="text-sm font-mono font-semibold text-[var(--green)]">
                   {formatSats(v.value_sats)}
                 </p>
               </div>
@@ -135,12 +129,12 @@ export function StoryView({ tx }: StoryViewProps) {
       </StoryCard>
 
       {/* What did it cost? */}
-      <StoryCard title="What did it cost?" icon={'\u26A1'} delay={0.3}>
+      <StoryCard title="What did it cost?" delay={0.24}>
         <FeeBreakdown tx={tx} />
       </StoryCard>
 
       {/* Anything risky? */}
-      <StoryCard title="Is anything risky?" icon={'\uD83D\uDEE1'} delay={0.4}>
+      <StoryCard title="Is anything risky?" delay={0.32}>
         <Warnings warnings={tx.warnings} />
       </StoryCard>
     </div>

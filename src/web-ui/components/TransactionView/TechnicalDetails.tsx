@@ -18,19 +18,21 @@ function Section({ title, defaultOpen = false, children }: {
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="border border-[#1a1a1a] rounded-xl overflow-hidden">
+    <div className="border border-[var(--border-dim)] rounded-lg overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-[#111111] hover:bg-[#161616] transition-colors text-left"
+        className="w-full flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-colors text-left group"
       >
-        <span className="text-sm font-medium text-[#e5e5e5]">{title}</span>
-        <motion.span
+        <span className="text-[13px] font-medium text-[var(--text-primary)] font-mono">{title}</span>
+        <motion.div
           animate={{ rotate: open ? 180 : 0 }}
           transition={{ duration: 0.2 }}
-          className="text-[#525252] text-xs"
+          className="text-[var(--text-ghost)] group-hover:text-[var(--text-muted)] transition-colors"
         >
-          {'\u25BC'}
-        </motion.span>
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="4 6 8 10 12 6"/>
+          </svg>
+        </motion.div>
       </button>
       <AnimatePresence>
         {open && (
@@ -41,7 +43,7 @@ function Section({ title, defaultOpen = false, children }: {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="p-4 bg-[#141414]">{children}</div>
+            <div className="p-4 bg-[var(--bg-elevated)]">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -64,16 +66,16 @@ function HexDisplay({ label, hex }: { label: string; hex: string }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-[#525252] uppercase tracking-wider">{label}</span>
+        <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">{label}</span>
         <button
           onClick={handleCopy}
-          className="text-[10px] text-[#525252] hover:text-[#F7931A] transition-colors px-2 py-0.5 rounded bg-[#0a0a0a]"
+          className="text-[10px] font-mono text-[var(--text-ghost)] hover:text-[var(--btc)] transition-colors px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]"
         >
-          {copied ? 'Copied!' : 'Copy'}
+          {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <div className="p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a] overflow-auto max-h-32">
-        <code className="text-[11px] font-mono text-[#F7931A] break-all leading-relaxed">{hex}</code>
+      <div className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-32">
+        <code className="text-[11px] font-mono text-[var(--btc)] break-all leading-relaxed opacity-80">{hex}</code>
       </div>
     </div>
   );
@@ -85,72 +87,72 @@ export function TechnicalDetails({ tx }: TechnicalDetailsProps) {
       {/* Transaction IDs */}
       <Section title="Transaction IDs" defaultOpen={true}>
         <div className="space-y-3">
-          <div className="space-y-1">
-            <span className="text-[10px] text-[#525252] uppercase tracking-wider">TXID</span>
-            <p className="text-xs font-mono text-[#F7931A] break-all p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a]">{tx.txid}</p>
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">TXID</span>
+            <p className="text-[11px] font-mono text-[var(--btc)] break-all p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">{tx.txid}</p>
           </div>
           {tx.wtxid && (
-            <div className="space-y-1">
-              <span className="text-[10px] text-[#525252] uppercase tracking-wider">WTXID</span>
-              <p className="text-xs font-mono text-[#a3a3a3] break-all p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a]">{tx.wtxid}</p>
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">WTXID</span>
+              <p className="text-[11px] font-mono text-[var(--text-secondary)] break-all p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">{tx.wtxid}</p>
             </div>
           )}
         </div>
       </Section>
 
-      {/* Inputs detail */}
+      {/* Inputs */}
       <Section title={`Inputs (${tx.vin.length})`}>
         <div className="space-y-4">
           {tx.vin.map((v, i) => (
-            <div key={i} className="space-y-3 p-3 rounded-lg bg-[#0a0a0a] border border-[#1a1a1a]">
+            <div key={i} className="space-y-3 p-3 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#525252]">Input #{i}</span>
+                <span className="text-[11px] font-mono text-[var(--text-ghost)]">Input #{i}</span>
                 <ScriptBadge type={v.script_type} size="md" />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 text-[12px]">
                 <div>
-                  <span className="text-[#525252]">Previous TXID</span>
-                  <p className="font-mono text-[#a3a3a3] break-all mt-0.5">{v.txid}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Previous TXID</span>
+                  <p className="font-mono text-[var(--text-secondary)] break-all mt-0.5">{v.txid}</p>
                 </div>
                 <div>
-                  <span className="text-[#525252]">Vout</span>
-                  <p className="font-mono text-[#e5e5e5] mt-0.5">{v.vout}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Vout</span>
+                  <p className="font-mono text-[var(--text-primary)] mt-0.5">{v.vout}</p>
                 </div>
                 <div>
-                  <span className="text-[#525252]">Sequence</span>
-                  <p className="font-mono text-[#e5e5e5] mt-0.5">0x{v.sequence.toString(16).padStart(8, '0')}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Sequence</span>
+                  <p className="font-mono text-[var(--text-primary)] mt-0.5">0x{v.sequence.toString(16).padStart(8, '0')}</p>
                 </div>
                 <div>
-                  <span className="text-[#525252]">Address</span>
-                  <p className="font-mono text-[#a3a3a3] break-all mt-0.5">{v.address || 'N/A'}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Address</span>
+                  <p className="font-mono text-[var(--text-secondary)] break-all mt-0.5">{v.address || 'N/A'}</p>
                 </div>
               </div>
 
               <HexDisplay label="ScriptSig" hex={v.script_sig_hex} />
               {v.script_asm && (
-                <div className="space-y-1">
-                  <span className="text-[10px] text-[#525252] uppercase tracking-wider">Script ASM</span>
-                  <div className="p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a] overflow-auto max-h-24">
-                    <code className="text-[11px] font-mono text-[#a3a3a3] break-all">{v.script_asm}</code>
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">Script ASM</span>
+                  <div className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-24">
+                    <code className="text-[11px] font-mono text-[var(--text-secondary)] break-all">{v.script_asm}</code>
                   </div>
                 </div>
               )}
               {v.witness.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="text-[10px] text-[#525252] uppercase tracking-wider">Witness ({v.witness.length} items)</span>
+                  <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">Witness ({v.witness.length} items)</span>
                   {v.witness.map((w, wi) => (
-                    <div key={wi} className="p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a] overflow-auto max-h-24">
+                    <div key={wi} className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-24">
                       <code className="text-[10px] font-mono text-[#60a5fa] break-all">{w || '(empty)'}</code>
                     </div>
                   ))}
                 </div>
               )}
               {v.witness_script_asm && (
-                <div className="space-y-1">
-                  <span className="text-[10px] text-[#525252] uppercase tracking-wider">Witness Script ASM</span>
-                  <div className="p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a] overflow-auto max-h-24">
-                    <code className="text-[11px] font-mono text-[#14b8a6] break-all">{v.witness_script_asm}</code>
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">Witness Script ASM</span>
+                  <div className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-24">
+                    <code className="text-[11px] font-mono text-[#2dd4bf] break-all">{v.witness_script_asm}</code>
                   </div>
                 </div>
               )}
@@ -159,36 +161,36 @@ export function TechnicalDetails({ tx }: TechnicalDetailsProps) {
         </div>
       </Section>
 
-      {/* Outputs detail */}
+      {/* Outputs */}
       <Section title={`Outputs (${tx.vout.length})`}>
         <div className="space-y-4">
           {tx.vout.map((v) => (
-            <div key={v.n} className="space-y-3 p-3 rounded-lg bg-[#0a0a0a] border border-[#1a1a1a]">
+            <div key={v.n} className="space-y-3 p-3 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#525252]">Output #{v.n}</span>
+                  <span className="text-[11px] font-mono text-[var(--text-ghost)]">Output #{v.n}</span>
                   <ScriptBadge type={v.script_type} size="md" />
                 </div>
-                <span className="text-sm font-mono font-semibold text-[#22c55e]">{v.value_sats.toLocaleString()} sats</span>
+                <span className="text-sm font-mono font-semibold text-[var(--green)]">{v.value_sats.toLocaleString()} sats</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 text-[12px]">
                 <div>
-                  <span className="text-[#525252]">Address</span>
-                  <p className="font-mono text-[#a3a3a3] break-all mt-0.5">{v.address || 'N/A'}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Address</span>
+                  <p className="font-mono text-[var(--text-secondary)] break-all mt-0.5">{v.address || 'N/A'}</p>
                 </div>
                 <div>
-                  <span className="text-[#525252]">Value (sats)</span>
-                  <p className="font-mono text-[#e5e5e5] mt-0.5">{v.value_sats.toLocaleString()}</p>
+                  <span className="text-[var(--text-ghost)] text-[10px] font-mono uppercase tracking-wider">Value (sats)</span>
+                  <p className="font-mono text-[var(--text-primary)] mt-0.5">{v.value_sats.toLocaleString()}</p>
                 </div>
               </div>
 
               <HexDisplay label="ScriptPubKey" hex={v.script_pubkey_hex} />
               {v.script_asm && (
-                <div className="space-y-1">
-                  <span className="text-[10px] text-[#525252] uppercase tracking-wider">Script ASM</span>
-                  <div className="p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a] overflow-auto max-h-24">
-                    <code className="text-[11px] font-mono text-[#a3a3a3] break-all">{v.script_asm}</code>
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">Script ASM</span>
+                  <div className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-24">
+                    <code className="text-[11px] font-mono text-[var(--text-secondary)] break-all">{v.script_asm}</code>
                   </div>
                 </div>
               )}
@@ -196,9 +198,9 @@ export function TechnicalDetails({ tx }: TechnicalDetailsProps) {
                 <>
                   <HexDisplay label="OP_RETURN Data (Hex)" hex={v.op_return_data_hex} />
                   {v.op_return_data_utf8 && (
-                    <div className="space-y-1">
-                      <span className="text-[10px] text-[#525252] uppercase tracking-wider">OP_RETURN Data (UTF-8)</span>
-                      <p className="text-xs font-mono text-[#e5e5e5] p-2 rounded bg-[#0a0a0a] border border-[#1a1a1a]">{v.op_return_data_utf8}</p>
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">OP_RETURN Data (UTF-8)</span>
+                      <p className="text-[12px] font-mono text-[var(--text-primary)] p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">{v.op_return_data_utf8}</p>
                     </div>
                   )}
                 </>

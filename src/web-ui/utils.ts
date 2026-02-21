@@ -60,15 +60,15 @@ export function scriptTypeLabel(type: string): string {
 
 export function scriptTypeColor(type: string): { bg: string; text: string; border: string } {
   const colors: Record<string, { bg: string; text: string; border: string }> = {
-    p2pkh: { bg: 'rgba(96, 165, 250, 0.15)', text: '#60a5fa', border: 'rgba(96, 165, 250, 0.3)' },
-    p2sh: { bg: 'rgba(168, 85, 247, 0.15)', text: '#a855f7', border: 'rgba(168, 85, 247, 0.3)' },
-    'p2sh-p2wpkh': { bg: 'rgba(168, 85, 247, 0.15)', text: '#a855f7', border: 'rgba(168, 85, 247, 0.3)' },
-    'p2sh-p2wsh': { bg: 'rgba(20, 184, 166, 0.15)', text: '#14b8a6', border: 'rgba(20, 184, 166, 0.3)' },
-    p2wpkh: { bg: 'rgba(34, 197, 94, 0.15)', text: '#22c55e', border: 'rgba(34, 197, 94, 0.3)' },
-    p2wsh: { bg: 'rgba(20, 184, 166, 0.15)', text: '#14b8a6', border: 'rgba(20, 184, 166, 0.3)' },
-    p2tr: { bg: 'rgba(247, 147, 26, 0.15)', text: '#F7931A', border: 'rgba(247, 147, 26, 0.3)' },
-    op_return: { bg: 'rgba(239, 68, 68, 0.15)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.3)' },
-    unknown: { bg: 'rgba(115, 115, 115, 0.15)', text: '#737373', border: 'rgba(115, 115, 115, 0.3)' },
+    p2pkh:        { bg: 'rgba(96, 165, 250, 0.12)',  text: '#60a5fa', border: 'rgba(96, 165, 250, 0.25)' },
+    p2sh:         { bg: 'rgba(168, 85, 247, 0.12)',   text: '#a855f7', border: 'rgba(168, 85, 247, 0.25)' },
+    'p2sh-p2wpkh':{ bg: 'rgba(192, 132, 252, 0.12)',  text: '#c084fc', border: 'rgba(192, 132, 252, 0.25)' },
+    'p2sh-p2wsh': { bg: 'rgba(45, 212, 191, 0.12)',   text: '#2dd4bf', border: 'rgba(45, 212, 191, 0.25)' },
+    p2wpkh:       { bg: 'rgba(52, 211, 153, 0.12)',   text: '#34d399', border: 'rgba(52, 211, 153, 0.25)' },
+    p2wsh:        { bg: 'rgba(45, 212, 191, 0.12)',   text: '#2dd4bf', border: 'rgba(45, 212, 191, 0.25)' },
+    p2tr:         { bg: 'rgba(247, 147, 26, 0.12)',   text: '#F7931A', border: 'rgba(247, 147, 26, 0.25)' },
+    op_return:    { bg: 'rgba(251, 113, 133, 0.12)',   text: '#fb7185', border: 'rgba(251, 113, 133, 0.25)' },
+    unknown:      { bg: 'rgba(148, 148, 168, 0.12)',   text: '#9898ad', border: 'rgba(148, 148, 168, 0.25)' },
   };
   return colors[type] || colors.unknown;
 }
@@ -78,36 +78,36 @@ export function warningMeta(code: string): { icon: string; color: string; bgColo
     HIGH_FEE: {
       icon: '\u26A0',
       color: '#F7931A',
-      bgColor: 'rgba(247, 147, 26, 0.1)',
+      bgColor: 'rgba(247, 147, 26, 0.08)',
       label: 'High Fee',
       description: 'This transaction pays a fee rate above 100 sat/vB, which is significantly higher than typical. This may indicate urgency or an overpayment.',
     },
     DUST_OUTPUT: {
       icon: '\u26AB',
-      color: '#ef4444',
-      bgColor: 'rgba(239, 68, 68, 0.1)',
+      color: '#fb7185',
+      bgColor: 'rgba(251, 113, 133, 0.08)',
       label: 'Dust Output',
       description: 'One or more outputs are below 546 satoshis, making them uneconomical to spend. These are often considered "dust" and may be rejected by nodes.',
     },
     UNKNOWN_OUTPUT_SCRIPT: {
       icon: '?',
-      color: '#737373',
-      bgColor: 'rgba(115, 115, 115, 0.1)',
+      color: '#9898ad',
+      bgColor: 'rgba(148, 148, 168, 0.08)',
       label: 'Unknown Script Type',
       description: 'An output uses a non-standard script type that could not be classified. This may indicate a custom or experimental script.',
     },
     RBF_SIGNALING: {
       icon: '\u21BB',
-      color: '#eab308',
-      bgColor: 'rgba(234, 179, 8, 0.1)',
+      color: '#fbbf24',
+      bgColor: 'rgba(251, 191, 36, 0.08)',
       label: 'RBF Enabled',
       description: 'This transaction signals Replace-By-Fee (RBF), meaning it can be replaced with a higher-fee version before confirmation.',
     },
   };
   return meta[code] || {
     icon: '\u2139',
-    color: '#737373',
-    bgColor: 'rgba(115, 115, 115, 0.1)',
+    color: '#9898ad',
+    bgColor: 'rgba(148, 148, 168, 0.08)',
     label: code,
     description: `Warning: ${code}`,
   };

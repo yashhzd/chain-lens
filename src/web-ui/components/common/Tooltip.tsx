@@ -51,19 +51,19 @@ export function Tooltip({ term, children }: TooltipProps) {
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
     >
-      <span className="border-b border-dashed border-[#525252] hover:border-[#F7931A] transition-colors">
+      <span className="border-b border-dashed border-[var(--text-ghost)] hover:border-[var(--btc)] transition-colors">
         {children || term}
       </span>
       {visible && (
         <span
-          className={`absolute z-50 w-64 px-3 py-2 text-xs leading-relaxed rounded-lg border pointer-events-none
-            bg-[#1a1a1a] border-[#262626] text-[#a3a3a3] shadow-xl
+          className={`absolute z-50 w-64 px-3 py-2.5 text-[11px] leading-relaxed rounded-md border pointer-events-none
+            bg-[var(--bg-overlay)] border-[var(--border-medium)] text-[var(--text-secondary)] shadow-2xl
             ${position === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'}
             left-1/2 -translate-x-1/2`}
         >
-          <span className="font-semibold text-[#e5e5e5]">{term}</span>
+          <span className="font-semibold text-[var(--text-primary)] text-xs">{term}</span>
           <br />
-          {definition}
+          <span className="mt-1 block">{definition}</span>
         </span>
       )}
     </span>

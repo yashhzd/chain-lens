@@ -12,8 +12,8 @@ export function ScriptBadge({ type, size = 'sm' }: ScriptBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center font-mono font-medium rounded-full border
-        ${size === 'sm' ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-1'}`}
+      className={`inline-flex items-center font-mono font-medium rounded border
+        ${size === 'sm' ? 'text-[10px] px-1.5 py-0.5' : 'text-[11px] px-2 py-0.5'}`}
       style={{
         backgroundColor: colors.bg,
         color: colors.text,

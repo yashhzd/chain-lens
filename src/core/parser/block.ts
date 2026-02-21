@@ -27,7 +27,7 @@ function parseTransactionFromBuffer(
   offset += 4;
 
   let segwit = false;
-  if (buf[offset] === 0x00) {
+  if (buf[offset] === 0x00 && buf[offset + 1] === 0x01) {
     segwit = true;
     offset += 2;
   }

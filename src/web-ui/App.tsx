@@ -25,15 +25,24 @@ const SAMPLE_FIXTURE = `{
   ]
 }`;
 
-function BitcoinLogo() {
+function BitcoinLogo({ size = 24 }: { size?: number }) {
   return (
-    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="16" cy="16" r="16" fill="#F7931A" />
       <path
         d="M22.5 14.2c.3-2-1.2-3.1-3.3-3.8l.7-2.7-1.6-.4-.6 2.6c-.4-.1-.9-.2-1.3-.3l.7-2.6-1.7-.4-.7 2.7c-.4-.1-.7-.2-1-.3l-2.3-.6-.4 1.7s1.2.3 1.2.3c.7.2.8.6.8 1l-.8 3.2c0 .1.1.1.1.1l-.1 0-1.2 4.7c-.1.2-.3.6-.8.4 0 0-1.2-.3-1.2-.3l-.8 1.9 2.2.5c.4.1.8.2 1.2.3l-.7 2.8 1.6.4.7-2.7c.4.1.9.2 1.3.3l-.7 2.7 1.7.4.7-2.8c2.8.5 4.9.3 5.8-2.2.7-2 0-3.2-1.5-3.9 1.1-.3 1.9-1 2.1-2.5zm-3.7 5.2c-.5 2-3.9.9-5 .7l.9-3.6c1.1.3 4.7.8 4.1 2.9zm.5-5.3c-.5 1.8-3.3.9-4.2.7l.8-3.3c.9.2 3.9.7 3.4 2.6z"
         fill="white"
       />
     </svg>
+  );
+}
+
+function HexDecor() {
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden>
+      <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(247,147,26,0.04)_0%,transparent_70%)]" />
+      <div className="absolute -bottom-32 -left-32 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.02)_0%,transparent_70%)]" />
+    </div>
   );
 }
 
@@ -83,7 +92,11 @@ export default function App() {
       const response = await fetch('/api/analyze-block', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(blockFiles),
+        body: JSON.stringify({
+          blkPath: blockFiles.blk,
+          revPath: blockFiles.rev,
+          xorPath: blockFiles.xor,
+        }),
       });
 
       const result = await response.json();
@@ -104,28 +117,36 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] bg-grid">
-      {/* Navigation bar */}
-      <nav className="sticky top-0 z-50 border-b border-[#1a1a1a] bg-[#0a0a0a]/90 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--bg-void)] bg-dots grain">
+      {/* Nav */}
+      <nav className="sticky top-0 z-50 border-b border-[var(--border-dim)] bg-[var(--bg-void)]/80 backdrop-blur-xl">
+        <div className="w-full px-6 sm:px-12 lg:px-[8%] xl:px-[12%]">
           <div className="flex items-center justify-between h-14">
             <button
               onClick={resetView}
-              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity group"
             >
-              <BitcoinLogo />
+              <div className="relative">
+                <BitcoinLogo size={26} />
+                <div className="absolute inset-0 rounded-full bg-[#F7931A] blur-md opacity-20 group-hover:opacity-40 transition-opacity" />
+              </div>
               <div>
-                <h1 className="text-sm font-bold text-[#e5e5e5] tracking-tight leading-none">Chain Lens</h1>
-                <p className="text-[10px] text-[#525252] leading-none mt-0.5">Bitcoin Transaction Analyzer</p>
+                <h1 className="text-[13px] font-bold text-[var(--text-primary)] tracking-wide leading-none">
+                  CHAIN LENS
+                </h1>
+                <p className="text-[10px] text-[var(--text-muted)] tracking-[0.15em] uppercase leading-none mt-0.5">
+                  Transaction Analyzer
+                </p>
               </div>
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:block mr-3">v1.0</span>
               <a
                 href="https://github.com/yashhzd"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-[#525252] hover:text-[#F7931A] transition-colors px-3 py-1.5 rounded-lg hover:bg-[#141414]"
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--btc)] transition-colors px-3 py-1.5 rounded border border-transparent hover:border-[var(--border-dim)] hover:bg-[var(--bg-elevated)]"
               >
                 GitHub
               </a>
@@ -134,88 +155,101 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="w-full px-6 sm:px-12 lg:px-[8%] xl:px-[12%] py-10">
         <AnimatePresence mode="wait">
-          {/* Input view */}
+          {/* ---- INPUT VIEW ---- */}
           {view.type === 'input' && (
             <motion.div
               key="input"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-8"
+              transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="space-y-10"
             >
               {/* Hero */}
-              <div className="text-center space-y-4 pt-8 pb-4">
+              <div className="relative text-center pt-12 pb-6 scanline-container">
+                <HexDecor />
+
                 <motion.div
-                  initial={{ scale: 0.8, opacity: 0 }}
+                  initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.5 }}
-                  className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[rgba(247,147,26,0.1)] border border-[rgba(247,147,26,0.2)] glow-accent mb-4"
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                  className="relative inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[var(--btc-dim)] border border-[rgba(247,147,26,0.15)] glow-btc mb-6"
                 >
-                  <BitcoinLogo />
+                  <BitcoinLogo size={36} />
+                  <div className="absolute inset-0 rounded-2xl bg-[#F7931A] blur-2xl opacity-10" />
                 </motion.div>
-                <h1 className="text-3xl font-bold text-[#e5e5e5] tracking-tight">
-                  Analyze Bitcoin Transactions
-                </h1>
-                <p className="text-sm text-[#737373] max-w-lg mx-auto">
-                  Decode raw transactions with detailed breakdowns of inputs, outputs,
+
+                <motion.h1
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15, duration: 0.5 }}
+                  className="relative text-4xl sm:text-5xl font-extrabold text-[var(--text-primary)] tracking-tight leading-tight"
+                >
+                  Decode Bitcoin
+                  <br />
+                  <span className="text-[var(--btc)]">Transactions</span>
+                </motion.h1>
+
+                <motion.p
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3, duration: 0.5 }}
+                  className="relative text-sm text-[var(--text-secondary)] max-w-lg mx-auto mt-4 leading-relaxed text-center"
+                >
+                  Parse raw transactions and blocks with full breakdowns of
                   scripts, fees, SegWit savings, and security warnings.
-                </p>
+                </motion.p>
               </div>
 
-              {/* Mode tabs */}
-              <div className="flex justify-center">
-                <div className="inline-flex gap-1 p-1 rounded-xl bg-[#111111] border border-[#1a1a1a]">
-                  <button
-                    onClick={() => setMode('transaction')}
-                    className={`relative px-5 py-2 rounded-lg text-sm font-medium transition-colors
-                      ${mode === 'transaction' ? 'text-[#e5e5e5]' : 'text-[#525252] hover:text-[#737373]'}`}
-                  >
-                    {mode === 'transaction' && (
-                      <motion.div
-                        layoutId="mode-tab"
-                        className="absolute inset-0 rounded-lg bg-[#1a1a1a] border border-[#262626]"
-                        transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
-                      />
-                    )}
-                    <span className="relative z-10">Transaction</span>
-                  </button>
-                  <button
-                    onClick={() => setMode('block')}
-                    className={`relative px-5 py-2 rounded-lg text-sm font-medium transition-colors
-                      ${mode === 'block' ? 'text-[#e5e5e5]' : 'text-[#525252] hover:text-[#737373]'}`}
-                  >
-                    {mode === 'block' && (
-                      <motion.div
-                        layoutId="mode-tab"
-                        className="absolute inset-0 rounded-lg bg-[#1a1a1a] border border-[#262626]"
-                        transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
-                      />
-                    )}
-                    <span className="relative z-10">Block</span>
-                  </button>
+              {/* Mode toggle */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4 }}
+                className="flex justify-center"
+              >
+                <div className="inline-flex gap-0.5 p-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+                  {(['transaction', 'block'] as const).map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => setMode(m)}
+                      className={`relative px-5 py-2 rounded-md text-[13px] font-medium transition-colors
+                        ${mode === m ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
+                    >
+                      {mode === m && (
+                        <motion.div
+                          layoutId="mode-tab"
+                          className="absolute inset-0 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-medium)]"
+                          transition={{ type: 'spring', bounce: 0.12, duration: 0.4 }}
+                        />
+                      )}
+                      <span className="relative z-10 capitalize">{m}</span>
+                    </button>
+                  ))}
                 </div>
-              </div>
+              </motion.div>
 
               {/* Transaction input */}
               {mode === 'transaction' && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
                   className="space-y-4"
                 >
-                  <div className="relative">
+                  <div className="relative group">
+                    <div className="absolute -inset-px rounded-lg bg-gradient-to-b from-[rgba(247,147,26,0.08)] to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity pointer-events-none" />
                     <textarea
                       value={inputText}
                       onChange={(e) => setInputText(e.target.value)}
                       placeholder={SAMPLE_FIXTURE}
-                      className="w-full h-64 p-4 rounded-xl bg-[#141414] border border-[#1a1a1a] text-sm font-mono text-[#e5e5e5] placeholder-[#333] focus:border-[#F7931A] focus:ring-1 focus:ring-[#F7931A] transition-all"
+                      className="relative w-full h-64 p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all leading-relaxed"
                       spellCheck={false}
                     />
-                    <div className="absolute top-3 right-3 text-[10px] text-[#333]">
-                      Paste fixture JSON
+                    <div className="absolute top-3.5 right-4 text-[10px] font-mono text-[var(--text-muted)] tracking-wide">
+                      FIXTURE JSON
                     </div>
                   </div>
 
@@ -223,13 +257,15 @@ export default function App() {
                     <button
                       onClick={analyzeTransaction}
                       disabled={!inputText.trim()}
-                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all
-                        bg-[#F7931A] text-[#0a0a0a] hover:bg-[#e6830f] active:scale-95
-                        disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-[#F7931A] disabled:active:scale-100
-                        glow-accent-strong"
+                      className="flex items-center gap-2.5 px-7 py-2.5 rounded-lg text-[13px] font-semibold transition-all
+                        bg-[var(--btc)] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
+                        disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100
+                        glow-btc-strong"
                     >
-                      Analyze Transaction
-                      <span>{'\u2192'}</span>
+                      Analyze
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="opacity-70">
+                        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
                     </button>
                   </div>
                 </motion.div>
@@ -238,24 +274,28 @@ export default function App() {
               {/* Block input */}
               {mode === 'block' && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
                   className="space-y-4"
                 >
                   <div className="grid grid-cols-1 gap-3">
                     {[
-                      { key: 'blk' as const, label: 'Block file (blk*.dat)', placeholder: '/path/to/blk00000.dat' },
-                      { key: 'rev' as const, label: 'Undo file (rev*.dat)', placeholder: '/path/to/rev00000.dat' },
-                      { key: 'xor' as const, label: 'XOR key file (xor.dat)', placeholder: '/path/to/xor.dat' },
-                    ].map(({ key, label, placeholder }) => (
-                      <div key={key}>
-                        <label className="block text-xs text-[#737373] mb-1.5">{label}</label>
+                      { key: 'blk' as const, label: 'Block file', hint: 'blk*.dat', placeholder: '/path/to/blk00000.dat' },
+                      { key: 'rev' as const, label: 'Undo file', hint: 'rev*.dat', placeholder: '/path/to/rev00000.dat' },
+                      { key: 'xor' as const, label: 'XOR key file', hint: 'xor.dat', placeholder: '/path/to/xor.dat' },
+                    ].map(({ key, label, hint, placeholder }) => (
+                      <div key={key} className="group">
+                        <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] mb-1.5">
+                          {label}
+                          <span className="text-[10px] font-mono text-[var(--text-ghost)]">{hint}</span>
+                        </label>
                         <input
                           type="text"
                           value={blockFiles[key]}
                           onChange={(e) => setBlockFiles(prev => ({ ...prev, [key]: e.target.value }))}
                           placeholder={placeholder}
-                          className="w-full px-4 py-2.5 rounded-xl bg-[#141414] border border-[#1a1a1a] text-sm font-mono text-[#e5e5e5] placeholder-[#333] focus:border-[#F7931A] focus:ring-1 focus:ring-[#F7931A] focus:outline-none transition-all"
+                          className="w-full px-4 py-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all"
                         />
                       </div>
                     ))}
@@ -265,103 +305,142 @@ export default function App() {
                     <button
                       onClick={analyzeBlock}
                       disabled={!blockFiles.blk || !blockFiles.rev || !blockFiles.xor}
-                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all
-                        bg-[#F7931A] text-[#0a0a0a] hover:bg-[#e6830f] active:scale-95
-                        disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-[#F7931A] disabled:active:scale-100
-                        glow-accent-strong"
+                      className="flex items-center gap-2.5 px-7 py-2.5 rounded-lg text-[13px] font-semibold transition-all
+                        bg-[var(--btc)] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
+                        disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100
+                        glow-btc-strong"
                     >
                       Analyze Block
-                      <span>{'\u2192'}</span>
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="opacity-70">
+                        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
                     </button>
                   </div>
                 </motion.div>
               )}
 
-              {/* Info cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+              {/* Feature cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                 {[
-                  { title: 'Transaction Decoding', desc: 'Parse raw hex into human-readable inputs, outputs, scripts, and witness data.' },
-                  { title: 'Fee & Weight Analysis', desc: 'Calculate fees, fee rates, SegWit savings, and weight breakdowns.' },
-                  { title: 'Security Warnings', desc: 'Detect high fees, dust outputs, RBF signaling, and unknown scripts.' },
+                  {
+                    title: 'Script Decoding',
+                    desc: 'Parse raw hex into human-readable inputs, outputs, and witness data with full script disassembly.',
+                    icon: (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                      </svg>
+                    ),
+                  },
+                  {
+                    title: 'Fee & Weight',
+                    desc: 'Calculate fees, fee rates, SegWit weight savings, and virtual byte breakdowns.',
+                    icon: (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                      </svg>
+                    ),
+                  },
+                  {
+                    title: 'Risk Detection',
+                    desc: 'Detect high fees, dust outputs, RBF signaling, timelocks, and unknown scripts.',
+                    icon: (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                      </svg>
+                    ),
+                  },
                 ].map((card, i) => (
                   <motion.div
                     key={card.title}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 + i * 0.1 }}
-                    className="p-5 rounded-xl bg-[#141414] border border-[#1a1a1a] hover:border-[#262626] transition-colors"
+                    transition={{ delay: 0.5 + i * 0.1, duration: 0.4 }}
+                    className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)] hover:border-[var(--border-medium)] transition-all group"
                   >
-                    <h3 className="text-sm font-semibold text-[#e5e5e5] mb-2">{card.title}</h3>
-                    <p className="text-xs text-[#737373] leading-relaxed">{card.desc}</p>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="text-[var(--btc)] opacity-70 group-hover:opacity-100 transition-opacity">
+                        {card.icon}
+                      </div>
+                      <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">{card.title}</h3>
+                    </div>
+                    <p className="text-[12px] text-[var(--text-muted)] leading-relaxed">{card.desc}</p>
                   </motion.div>
                 ))}
               </div>
             </motion.div>
           )}
 
-          {/* Loading */}
+          {/* ---- LOADING ---- */}
           {view.type === 'loading' && (
             <motion.div
               key="loading"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col items-center justify-center py-32 space-y-4"
+              className="flex flex-col items-center justify-center py-36 space-y-6"
             >
-              <div className="relative w-12 h-12">
-                <div className="absolute inset-0 rounded-full border-2 border-[#1a1a1a]" />
-                <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#F7931A] animate-spin" />
+              <div className="relative w-14 h-14">
+                <div className="absolute inset-0 rounded-full border-2 border-[var(--border-dim)]" />
+                <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[var(--btc)] animate-spin" />
+                <div className="absolute inset-3 flex items-center justify-center">
+                  <BitcoinLogo size={20} />
+                </div>
               </div>
-              <p className="text-sm text-[#525252]">Analyzing...</p>
+              <div className="text-center">
+                <p className="text-sm text-[var(--text-secondary)]">Decoding transaction...</p>
+                <p className="text-[11px] text-[var(--text-ghost)] font-mono mt-1">parsing hex data</p>
+              </div>
             </motion.div>
           )}
 
-          {/* Transaction result */}
+          {/* ---- TX RESULT ---- */}
           {view.type === 'tx-result' && (
             <motion.div
               key="tx-result"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.4 }}
             >
               <TransactionView tx={view.data} onBack={resetView} />
             </motion.div>
           )}
 
-          {/* Block result */}
+          {/* ---- BLOCK RESULT ---- */}
           {view.type === 'block-result' && (
             <motion.div
               key="block-result"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.4 }}
             >
               <BlockView block={view.data} onBack={resetView} />
             </motion.div>
           )}
 
-          {/* Error */}
+          {/* ---- ERROR ---- */}
           {view.type === 'error' && (
             <motion.div
               key="error"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
-              className="flex flex-col items-center justify-center py-20 space-y-6"
+              className="flex flex-col items-center justify-center py-24 space-y-6"
             >
-              <div className="w-16 h-16 rounded-2xl bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.2)] flex items-center justify-center">
-                <span className="text-2xl text-[#ef4444]">{'\u2717'}</span>
+              <div className="w-16 h-16 rounded-xl bg-[var(--red-dim)] border border-[rgba(251,113,133,0.2)] flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fb7185" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
               </div>
               <div className="text-center space-y-2 max-w-md">
-                <h3 className="text-lg font-semibold text-[#ef4444]">Analysis Failed</h3>
-                <p className="text-sm text-[#737373] font-mono break-all">{view.message}</p>
+                <h3 className="text-lg font-semibold text-[#fb7185]">Analysis Failed</h3>
+                <p className="text-sm text-[var(--text-secondary)] font-mono break-all">{view.message}</p>
               </div>
               <button
                 onClick={resetView}
-                className="px-6 py-2.5 rounded-xl text-sm font-medium text-[#e5e5e5] bg-[#1a1a1a] border border-[#262626] hover:bg-[#222222] transition-colors"
+                className="px-6 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-colors"
               >
                 Try Again
               </button>
@@ -371,10 +450,10 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#1a1a1a] mt-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between text-[10px] text-[#333]">
-            <span>Chain Lens - Bitcoin Transaction Analyzer</span>
+      <footer className="border-t border-[var(--border-dim)] mt-20">
+        <div className="w-full px-6 sm:px-12 lg:px-[8%] xl:px-[12%] py-6">
+          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono tracking-wide">CHAIN LENS</span>
             <span>Built by Yash Goel</span>
           </div>
         </div>

@@ -259,7 +259,11 @@ export function classifyInput(
       effectiveWitness = witness.slice(0, -1);
     }
 
-    if (effectiveWitness.length === 1 && effectiveWitness[0].length === 64) {
+    // Key-path: exactly 1 witness item (64-byte or 65-byte Schnorr signature)
+    if (
+      effectiveWitness.length === 1 &&
+      (effectiveWitness[0].length === 64 || effectiveWitness[0].length === 65)
+    ) {
       return 'p2tr_keypath';
     }
     return 'p2tr_scriptpath';
@@ -280,7 +284,11 @@ export function parseOpReturnData(scriptPubKey: Buffer): {
   while (i < scriptPubKey.length) {
     const opcode = scriptPubKey[i];
 
-    if (opcode >= 0x01 && opcode <= 0x4b) {
+    if (opcode === 0x00) {
+      // OP_0: pushes empty byte array
+      dataChunks.push(Buffer.alloc(0));
+      i++;
+    } else if (opcode >= 0x01 && opcode <= 0x4b) {
       // Direct push of N bytes
       const n = opcode;
       const chunk = scriptPubKey.subarray(i + 1, i + 1 + n);

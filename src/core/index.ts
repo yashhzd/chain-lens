@@ -194,9 +194,10 @@ function analyzeParsedTransaction(
   parsedTx: ParsedTransaction,
   prevouts: Prevout[],
   network: string,
+  isCoinbase = false,
 ): TransactionReport | ErrorReport {
   try {
-    const prevoutMap = matchPrevouts(parsedTx, prevouts);
+    const prevoutMap = matchPrevouts(parsedTx, prevouts, isCoinbase);
     const fees = calculateFees(parsedTx, prevoutMap);
     const weightInfo = calculateWeight(parsedTx);
     const timelocks = analyzeTimelocks(parsedTx);
@@ -475,7 +476,7 @@ export function* analyzeBlockStreaming(
           });
         }
 
-        const report = analyzeParsedTransaction(tx, prevouts, 'mainnet');
+        const report = analyzeParsedTransaction(tx, prevouts, 'mainnet', isCoinbaseTx);
         if (report.ok) {
           txReports.push(report);
         } else {
