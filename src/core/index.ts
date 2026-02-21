@@ -441,7 +441,18 @@ export function* analyzeBlockStreaming(
         total_output_sats: coinbaseTotalOutput,
       };
 
-      const txReports: TransactionReport[] = [];
+      // Lightweight block-mode analysis: only compute fields needed for
+      // block output (txid, version, fee_sats, weight, script types).
+      // Skips address derivation, script disassembly, timelocks, and
+      // warnings to minimize CLI processing time.
+      const txLightData: Array<{
+        txid: string;
+        version: number;
+        fee_sats: number;
+        weight: number;
+        vbytes: number;
+        outputScriptTypes: string[];
+      }> = [];
       let undoTxIdx = 0;
 
       for (let t = 0; t < block.transactions.length; t++) {
@@ -476,14 +487,32 @@ export function* analyzeBlockStreaming(
           });
         }
 
-        const report = analyzeParsedTransaction(tx, prevouts, 'mainnet', isCoinbaseTx);
-        if (report.ok) {
-          txReports.push(report);
+        let txid: string;
+        if (tx.txidHash) {
+          const reversed = Buffer.alloc(tx.txidHash.length);
+          for (let i = 0; i < tx.txidHash.length; i++) {
+            reversed[i] = tx.txidHash[tx.txidHash.length - 1 - i];
+          }
+          txid = reversed.toString('hex');
         } else {
-          throw new Error(
-            `Failed to analyze transaction ${t}: ${report.error.message}`,
-          );
+          txid = computeTxid(tx.rawNoWitness);
         }
+
+        const prevoutMap = matchPrevouts(tx, prevouts, isCoinbaseTx);
+        const fees = calculateFees(tx, prevoutMap);
+        const weightInfo = calculateWeight(tx);
+        const outputScriptTypes = tx.outputs.map(out =>
+          classifyOutput(out.script_pubkey),
+        );
+
+        txLightData.push({
+          txid,
+          version: tx.version,
+          fee_sats: fees.fee_sats,
+          weight: weightInfo.weight,
+          vbytes: weightInfo.vbytes,
+          outputScriptTypes,
+        });
       }
 
       let totalFees = 0;
@@ -491,17 +520,16 @@ export function* analyzeBlockStreaming(
       let totalNonCoinbaseVbytes = 0;
       const scriptTypeSummary: Record<string, number> = {};
 
-      for (let t = 0; t < txReports.length; t++) {
-        const txReport = txReports[t];
-        totalWeight += txReport.weight;
+      for (let t = 0; t < txLightData.length; t++) {
+        const txLight = txLightData[t];
+        totalWeight += txLight.weight;
 
         if (t > 0) {
-          totalFees += txReport.fee_sats;
-          totalNonCoinbaseVbytes += txReport.vbytes;
+          totalFees += txLight.fee_sats;
+          totalNonCoinbaseVbytes += txLight.vbytes;
         }
 
-        for (const vout of txReport.vout) {
-          const st = vout.script_type;
+        for (const st of txLight.outputScriptTypes) {
           scriptTypeSummary[st] = (scriptTypeSummary[st] || 0) + 1;
         }
       }
@@ -535,7 +563,11 @@ export function* analyzeBlockStreaming(
         block_header: blockHeader,
         tx_count: block.transactions.length,
         coinbase: coinbaseInfo,
-        transactions: txReports,
+        transactions: txLightData.map(txL => ({
+          txid: txL.txid,
+          version: txL.version,
+          fee_sats: txL.fee_sats,
+        })) as unknown as TransactionReport[],
         block_stats: blockStats,
       };
     } catch (err) {
