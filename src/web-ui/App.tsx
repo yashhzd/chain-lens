@@ -109,10 +109,9 @@ export default function App() {
       if (result.ok) {
         setView({ type: 'tx-result', data: result as TransactionReport });
       } else {
-        const err = result as ErrorReport;
         setView({
           type: 'error',
-          message: `${err.error.code}: ${err.error.message}`,
+          message: result?.error ? `${result.error.code}: ${result.error.message}` : 'Analysis failed',
         });
       }
     } catch (err) {
@@ -146,14 +145,13 @@ export default function App() {
           blocks: result as BlockSummary[],
           files: { ...blockFiles },
         });
-      } else if (result.ok === false) {
-        const err = result as ErrorReport;
+      } else if (result.ok === false && result.error) {
         setView({
           type: 'error',
-          message: `${err.error.code}: ${err.error.message}`,
+          message: `${result.error.code}: ${result.error.message}`,
         });
       } else {
-        setView({ type: 'error', message: 'No blocks found in file' });
+        setView({ type: 'error', message: result?.error?.message || 'No blocks found in file' });
       }
     } catch (err) {
       setView({
@@ -194,10 +192,9 @@ export default function App() {
             blocks,
           });
         } else {
-          const err = result as ErrorReport;
           setView({
             type: 'error',
-            message: `${err.error.code}: ${err.error.message}`,
+            message: result?.error ? `${result.error.code}: ${result.error.message}` : 'Block analysis failed',
           });
         }
       } catch (err) {
