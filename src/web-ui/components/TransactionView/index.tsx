@@ -70,8 +70,11 @@ export function TransactionView({ tx, onBack, compact = false, btcPrice }: Trans
           </button>
         )}
 
-        {/* TX info header */}
-        <div className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)]">
+        {/* TX info header - premium-card styling */}
+        <div className="relative p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-dim)] overflow-hidden">
+          {/* Top gradient accent */}
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[var(--btc)] via-[#FFC107] to-transparent rounded-t-xl" />
+
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2.5 mb-2.5">
@@ -97,14 +100,14 @@ export function TransactionView({ tx, onBack, compact = false, btcPrice }: Trans
               <p className="text-[11px] font-mono text-[var(--btc)] break-all leading-relaxed opacity-80">{tx.txid}</p>
             </div>
 
-            <div className="flex items-center gap-5 shrink-0">
-              <div className="text-right">
-                <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-0.5">Fee</p>
+            {/* Stat cards for Fee and Value */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="stat-card rounded-xl px-4 py-3 text-right">
+                <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-1">Fee</p>
                 <p className="text-sm font-mono font-bold text-[var(--btc)]">{formatSats(tx.fee_sats, btcPrice)}</p>
               </div>
-              <div className="w-px h-8 bg-[var(--border-dim)]" />
-              <div className="text-right">
-                <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-0.5">Value</p>
+              <div className="stat-card rounded-xl px-4 py-3 text-right">
+                <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-1">Value</p>
                 <p className="text-sm font-mono font-bold text-[var(--green)]">{formatSats(tx.total_output_sats, btcPrice)}</p>
               </div>
             </div>
@@ -125,27 +128,27 @@ export function TransactionView({ tx, onBack, compact = false, btcPrice }: Trans
         </div>
       </div>
 
-      {/* Tab bar */}
-      <div className="flex border-b border-[var(--border-dim)]">
+      {/* Tab bar - pill/segment style */}
+      <div className="inline-flex rounded-full p-1 glass border border-[var(--border-dim)]">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`relative flex items-center gap-2 px-5 py-3 text-[13px] font-medium transition-colors
+            className={`relative flex items-center gap-2 rounded-full px-5 py-2 text-[13px] font-medium transition-colors
               ${activeTab === tab.id
                 ? 'text-[var(--btc)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
               }`}
           >
-            <span className="opacity-70">{tab.icon}</span>
-            <span className="hidden sm:inline">{tab.label}</span>
             {activeTab === tab.id && (
               <motion.div
-                layoutId="tab-underline"
-                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--btc)]"
+                layoutId="tx-tab-pill"
+                className="tab-pill-active-bg absolute inset-0 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-medium)]"
                 transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
               />
             )}
+            <span className="relative z-10 opacity-70">{tab.icon}</span>
+            <span className="relative z-10 hidden sm:inline">{tab.label}</span>
           </button>
         ))}
       </div>

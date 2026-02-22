@@ -19,22 +19,36 @@ function Section({ title, defaultOpen = false, children }: {
 }) {
   const [open, setOpen] = useState(defaultOpen);
 
+  // Parse count from titles like "Inputs (3)" or "Witness (5 items)"
+  const countMatch = title.match(/\((\d+)(?:\s+\w+)?\)$/);
+  const count = countMatch ? countMatch[1] : null;
+  const titleBase = count ? title.replace(/\s*\(\d+(?:\s+\w+)?\)$/, '') : title;
+
   return (
-    <div className="border border-[var(--border-dim)] rounded-lg overflow-hidden">
+    <div className="bg-[var(--bg-elevated)] border border-[var(--border-dim)] rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-colors text-left group"
       >
-        <span className="text-[13px] font-medium text-[var(--text-primary)] font-mono">{title}</span>
-        <motion.div
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="text-[var(--text-ghost)] group-hover:text-[var(--text-muted)] transition-colors"
-        >
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="4 6 8 10 12 6"/>
-          </svg>
-        </motion.div>
+        <span className="text-[13px] font-medium text-[var(--text-primary)] font-mono flex items-center">
+          {titleBase}
+          {count && (
+            <span className="ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[var(--btc-dim)] text-[var(--btc)]">
+              {count}
+            </span>
+          )}
+        </span>
+        <div className="w-6 h-6 rounded-full bg-[var(--bg-surface)] border border-[var(--border-dim)] flex items-center justify-center">
+          <motion.div
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            className="text-[var(--text-ghost)] group-hover:text-[var(--text-muted)] transition-colors flex items-center justify-center"
+          >
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 6 8 10 12 6"/>
+            </svg>
+          </motion.div>
+        </div>
       </button>
       <AnimatePresence>
         {open && (
@@ -42,7 +56,7 @@ function Section({ title, defaultOpen = false, children }: {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             className="overflow-hidden"
           >
             <div className="p-4 bg-[var(--bg-elevated)]">{children}</div>
@@ -66,18 +80,20 @@ function HexDisplay({ label, hex }: { label: string; hex: string }) {
   if (!hex) return null;
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">{label}</span>
-        <button
-          onClick={handleCopy}
-          className="text-[10px] font-mono text-[var(--text-ghost)] hover:text-[var(--btc)] transition-colors px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]"
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-      </div>
-      <div className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-32">
-        <code className="text-[11px] font-mono text-[var(--btc)] break-all leading-relaxed opacity-80">{hex}</code>
+    <div className="border-l-2 border-l-[var(--btc)] pl-3">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">{label}</span>
+          <button
+            onClick={handleCopy}
+            className="text-[10px] font-mono text-[var(--text-ghost)] hover:text-[var(--btc)] transition-colors px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]"
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+        <div className="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)] overflow-auto max-h-32">
+          <code className="text-[11px] font-mono text-[var(--btc)] break-all leading-relaxed opacity-80">{hex}</code>
+        </div>
       </div>
     </div>
   );

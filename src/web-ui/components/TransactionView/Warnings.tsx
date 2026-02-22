@@ -10,7 +10,7 @@ interface WarningsProps {
 export function Warnings({ warnings }: WarningsProps) {
   if (warnings.length === 0) {
     return (
-      <div className="flex items-center gap-3 p-4 rounded-lg bg-[var(--green-dim)] border border-[rgba(52,211,153,0.15)]">
+      <div className="flex items-center gap-3 p-4 rounded-xl bg-[var(--green-dim)] border border-[rgba(52,211,153,0.15)]">
         <div className="w-8 h-8 rounded flex items-center justify-center bg-[rgba(52,211,153,0.15)]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="20 6 9 17 4 12"/>
@@ -34,7 +34,7 @@ export function Warnings({ warnings }: WarningsProps) {
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.08 }}
-            className="flex items-start gap-3 p-4 rounded-lg border border-l-2"
+            className="flex items-start gap-3 p-4 rounded-xl border border-l-2"
             style={{
               backgroundColor: meta.bgColor,
               borderColor: `${meta.color}18`,

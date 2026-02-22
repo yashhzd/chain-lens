@@ -18,7 +18,7 @@ export function SegwitSavings({ savings }: SegwitSavingsProps) {
         <Tooltip term="SegWit">
           <span className="text-[13px] font-semibold text-[var(--text-primary)]">SegWit Savings</span>
         </Tooltip>
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-[var(--green-dim)] text-[var(--green)] border border-[rgba(52,211,153,0.2)]">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-xl text-[11px] font-mono font-bold bg-[var(--green-dim)] text-[var(--green)] border border-[rgba(52,211,153,0.2)]">
           -{pctString(savings.savings_pct)}
         </span>
       </div>
@@ -30,12 +30,12 @@ export function SegwitSavings({ savings }: SegwitSavingsProps) {
             <span className="text-[var(--text-secondary)]">Actual <Tooltip term="Weight">Weight</Tooltip></span>
             <span className="font-mono text-[var(--green)] font-medium">{formatWeight(savings.weight_actual)}</span>
           </div>
-          <div className="h-6 rounded overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+          <div className="h-6 rounded-xl overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${actualPct}%` }}
               transition={{ duration: 0.8, ease: 'easeOut' }}
-              className="h-full bg-gradient-to-r from-[#34d399] to-[#059669] rounded flex items-center justify-end pr-2"
+              className="h-full bg-gradient-to-r from-[#34d399] to-[#059669] rounded-xl flex items-center justify-end pr-2 shadow-[0_0_8px_rgba(52,211,153,0.2)]"
             >
               {actualPct > 20 && (
                 <span className="text-[10px] font-mono font-medium text-white">{pctString(actualPct)}</span>
@@ -50,12 +50,12 @@ export function SegwitSavings({ savings }: SegwitSavingsProps) {
             <span className="text-[var(--text-secondary)]">Legacy Weight (if no SegWit)</span>
             <span className="font-mono text-[var(--text-muted)] font-medium">{formatWeight(savings.weight_if_legacy)}</span>
           </div>
-          <div className="h-6 rounded overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+          <div className="h-6 rounded-xl overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: '100%' }}
               transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
-              className="h-full bg-gradient-to-r from-[#58586d] to-[#404050] rounded flex items-center justify-end pr-2"
+              className="h-full bg-gradient-to-r from-[#58586d] to-[#404050] rounded-xl flex items-center justify-end pr-2"
             >
               <span className="text-[10px] font-mono font-medium text-[var(--text-secondary)]">100%</span>
             </motion.div>
@@ -70,7 +70,7 @@ export function SegwitSavings({ savings }: SegwitSavingsProps) {
           { label: 'Non-Witness', value: `${savings.non_witness_bytes} B` },
           { label: 'Total', value: `${savings.total_bytes} B` },
         ].map(({ label, value }) => (
-          <div key={label} className="text-center p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+          <div key={label} className="text-center p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-dim)]">
             <p className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider">{label}</p>
             <p className="text-sm font-mono font-medium text-[var(--text-primary)] mt-1">{value}</p>
           </div>

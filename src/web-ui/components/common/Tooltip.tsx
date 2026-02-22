@@ -56,8 +56,8 @@ export function Tooltip({ term, children }: TooltipProps) {
       </span>
       {visible && (
         <span
-          className={`absolute z-50 w-64 px-3 py-2.5 text-[11px] leading-relaxed rounded-md border pointer-events-none
-            bg-[var(--bg-overlay)] border-[var(--border-medium)] text-[var(--text-secondary)] shadow-2xl
+          className={`absolute z-50 w-64 px-3 py-2.5 text-[11px] leading-relaxed rounded-xl border pointer-events-none
+            bg-[var(--bg-overlay)]/90 backdrop-blur-md border-[var(--border-medium)] text-[var(--text-secondary)] shadow-2xl
             ${position === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'}
             left-1/2 -translate-x-1/2`}
         >

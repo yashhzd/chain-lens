@@ -32,7 +32,7 @@
 }
 
 html {
-  font-family: 'Sora', system-ui, sans-serif;
+  font-family: 'Inter', 'Sora', system-ui, sans-serif;
   background-color: var(--bg-void);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -65,6 +65,7 @@ body {
 /* Monospace */
 code, pre, .mono {
   font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-feature-settings: 'liga' 1, 'calt' 1;
 }
 
 /* ---- Backgrounds & Textures ---- */
@@ -235,4 +236,168 @@ input[type="text"]:focus {
 
 .border-glow:hover::after {
   opacity: 1;
+}
+
+/* ---- Premium Glassmorphism ---- */
+.glass {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glass-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+}
+
+.glass-nav {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: rgba(4, 4, 10, 0.75);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* ---- Premium Cards ---- */
+.premium-card {
+  border-radius: 16px;
+  border: 1px solid var(--border-dim);
+  background: var(--bg-elevated);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.premium-card:hover {
+  border-color: rgba(247, 147, 26, 0.15);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.2),
+    0 0 20px rgba(247, 147, 26, 0.04);
+}
+
+.stat-card {
+  border-radius: 12px;
+  border: 1px solid var(--border-dim);
+  background: var(--bg-elevated);
+  padding: 16px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-medium);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 16px rgba(247, 147, 26, 0.03);
+}
+
+/* ---- Gradient Text ---- */
+.text-gradient-btc {
+  background: linear-gradient(135deg, #F7931A, #FFC107);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ---- Dot Grid Background ---- */
+.bg-grid {
+  background-image: radial-gradient(circle, rgba(247, 147, 26, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ---- Premium Keyframes ---- */
+
+/* Particle flow along SVG paths */
+@keyframes particle-flow {
+  0% { offset-distance: 0%; opacity: 0; }
+  5% { opacity: 1; }
+  95% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
+/* Pulsing glow on bezier flow lines */
+@keyframes flow-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.7; }
+}
+
+/* Breathing box-shadow glow */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(247, 147, 26, 0.05); }
+  50% { box-shadow: 0 0 20px rgba(247, 147, 26, 0.1); }
+}
+
+/* Subtle scale breathing for flow nodes */
+@keyframes node-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+
+/* Floating background orbs */
+@keyframes orb-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(15px, -20px) scale(1.05); }
+  66% { transform: translate(-10px, 10px) scale(0.97); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* Shimmer sweep for buttons */
+@keyframes shimmer-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Gradient line pulse */
+@keyframes gradient-line {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+/* Spinner outer ring */
+@keyframes spin-reverse {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+
+/* ---- Premium Utility Animations ---- */
+.animate-glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+.animate-node-breathe {
+  animation: node-breathe 4s ease-in-out infinite;
+}
+
+.animate-orb-drift {
+  animation: orb-drift 12s ease-in-out infinite;
+}
+
+.animate-flow-pulse {
+  animation: flow-pulse 3s ease-in-out infinite;
+}
+
+/* ---- Pill tabs ---- */
+.tab-pill {
+  border-radius: 9999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.tab-pill-active-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-medium);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* ---- Gradient separator ---- */
+.gradient-separator {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(247, 147, 26, 0.2), transparent);
+  animation: gradient-line 4s ease-in-out infinite;
 }

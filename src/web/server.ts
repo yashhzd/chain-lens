@@ -47,7 +47,8 @@ app.post('/api/analyze', (req, res) => {
 // Scan blocks: lightweight header-only scan (no transaction parsing)
 app.post('/api/scan-blocks', (req, res) => {
   try {
-    const { blkPath, xorPath } = req.body;
+    const blkPath = (req.body.blkPath || '').trim();
+    const xorPath = (req.body.xorPath || '').trim();
     if (!blkPath || !xorPath) {
       res.status(400).json({
         ok: false,
@@ -72,7 +73,10 @@ app.post('/api/scan-blocks', (req, res) => {
 // Block detail: full analysis of a single block by index
 app.post('/api/block-detail', (req, res) => {
   try {
-    const { blkPath, revPath, xorPath, blockIndex } = req.body;
+    const blkPath = (req.body.blkPath || '').trim();
+    const revPath = (req.body.revPath || '').trim();
+    const xorPath = (req.body.xorPath || '').trim();
+    const blockIndex = req.body.blockIndex;
     if (!blkPath || !revPath || !xorPath || blockIndex == null) {
       res.status(400).json({
         ok: false,
@@ -97,7 +101,9 @@ app.post('/api/block-detail', (req, res) => {
 // Legacy: analyze all blocks (kept for CLI compatibility)
 app.post('/api/analyze-block', (req, res) => {
   try {
-    const { blkPath, revPath, xorPath } = req.body;
+    const blkPath = (req.body.blkPath || '').trim();
+    const revPath = (req.body.revPath || '').trim();
+    const xorPath = (req.body.xorPath || '').trim();
     if (!blkPath || !revPath || !xorPath) {
       res.status(400).json({
         ok: false,

@@ -52,14 +52,32 @@ function BitcoinLogo({ size = 24 }: { size?: number }) {
   );
 }
 
-function HexDecor() {
+function FloatingOrbs() {
   return (
-    <div
-      className="absolute inset-0 overflow-hidden pointer-events-none select-none"
-      aria-hidden
-    >
-      <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(247,147,26,0.04)_0%,transparent_70%)]" />
-      <div className="absolute -bottom-32 -left-32 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.02)_0%,transparent_70%)]" />
+    <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden>
+      <div
+        className="absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full animate-orb-drift"
+        style={{
+          background: 'radial-gradient(circle, rgba(247, 147, 26, 0.06) 0%, transparent 70%)',
+          filter: 'blur(40px)',
+        }}
+      />
+      <div
+        className="absolute -bottom-32 -left-32 w-[380px] h-[380px] rounded-full animate-orb-drift"
+        style={{
+          background: 'radial-gradient(circle, rgba(34, 211, 238, 0.03) 0%, transparent 70%)',
+          filter: 'blur(50px)',
+          animationDelay: '-4s',
+        }}
+      />
+      <div
+        className="absolute top-1/3 left-1/2 w-[280px] h-[280px] rounded-full animate-orb-drift"
+        style={{
+          background: 'radial-gradient(circle, rgba(247, 147, 26, 0.03) 0%, transparent 70%)',
+          filter: 'blur(60px)',
+          animationDelay: '-8s',
+        }}
+      />
     </div>
   );
 }
@@ -122,7 +140,6 @@ export default function App() {
     }
   }, [inputText]);
 
-  // Phase 1: Scan blocks (lightweight header scan)
   const scanBlocks = useCallback(async () => {
     if (!blockFiles.blk || !blockFiles.rev || !blockFiles.xor) return;
     setView({ type: 'loading' });
@@ -161,7 +178,6 @@ export default function App() {
     }
   }, [blockFiles]);
 
-  // Phase 2: Load individual block detail
   const loadBlockDetail = useCallback(
     async (
       blockIndex: number,
@@ -215,8 +231,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-void)] bg-dots grain">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b border-[var(--border-dim)] bg-[var(--bg-void)]/80 backdrop-blur-xl">
+      {/* Nav - glass style */}
+      <nav className="sticky top-0 z-50 glass-nav">
         <div className="w-full px-6 sm:px-12 lg:px-[8%] xl:px-[12%]">
           <div className="flex items-center justify-between h-14">
             <button
@@ -227,14 +243,9 @@ export default function App() {
                 <BitcoinLogo size={26} />
                 <div className="absolute inset-0 rounded-full bg-[#F7931A] blur-md opacity-20 group-hover:opacity-40 transition-opacity" />
               </div>
-              <div>
-                <h1 className="text-[13px] font-bold text-[var(--text-primary)] tracking-wide leading-none">
-                  CHAIN LENS
-                </h1>
-                <p className="text-[10px] text-[var(--text-muted)] tracking-[0.15em] uppercase leading-none mt-0.5">
-                  Transaction Analyzer
-                </p>
-              </div>
+              <h1 className="text-[13px] font-bold text-[var(--text-primary)] tracking-wide leading-none">
+                CHAIN LENS
+              </h1>
             </button>
 
             <div className="flex items-center gap-1">
@@ -245,7 +256,7 @@ export default function App() {
                 href="https://github.com/yashhzd"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--btc)] transition-colors px-3 py-1.5 rounded border border-transparent hover:border-[var(--border-dim)] hover:bg-[var(--bg-elevated)]"
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--btc)] transition-colors px-3 py-1.5 rounded-full border border-transparent hover:border-[var(--border-dim)] hover:bg-[var(--bg-elevated)]"
               >
                 GitHub
               </a>
@@ -271,13 +282,13 @@ export default function App() {
             >
               {/* Hero */}
               <div className="relative text-center pt-12 pb-6 scanline-container">
-                <HexDecor />
+                <FloatingOrbs />
 
                 <motion.div
                   initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ duration: 0.6, ease: 'easeOut' }}
-                  className="relative inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[var(--btc-dim)] border border-[rgba(247,147,26,0.15)] glow-btc mb-6"
+                  className="relative inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[var(--btc-dim)] border border-[rgba(247,147,26,0.15)] glow-btc mb-6 animate-glow-pulse"
                 >
                   <BitcoinLogo size={36} />
                   <div className="absolute inset-0 rounded-2xl bg-[#F7931A] blur-2xl opacity-10" />
@@ -287,18 +298,18 @@ export default function App() {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.15, duration: 0.5 }}
-                  className="relative text-4xl sm:text-5xl font-extrabold text-[var(--text-primary)] tracking-tight leading-tight"
+                  className="relative text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[var(--text-primary)] tracking-tight leading-tight"
                 >
                   Decode Bitcoin
                   <br />
-                  <span className="text-[var(--btc)]">Transactions</span>
+                  <span className="text-gradient-btc">Transactions</span>
                 </motion.h1>
 
                 <motion.p
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.3, duration: 0.5 }}
-                  className="relative text-sm text-[var(--text-secondary)] max-w-lg mx-auto mt-4 leading-relaxed text-center"
+                  className="relative text-sm text-[var(--text-secondary)] max-w-lg mx-auto mt-5 leading-relaxed text-center"
                 >
                   Parse raw transactions and blocks with full breakdowns of
                   scripts, fees, SegWit savings, and security warnings.
@@ -312,18 +323,18 @@ export default function App() {
                 transition={{ delay: 0.4 }}
                 className="flex justify-center"
               >
-                <div className="inline-flex gap-0.5 p-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+                <div className="inline-flex gap-0.5 p-1 rounded-full glass border border-[var(--border-dim)]">
                   {(['transaction', 'block'] as const).map((m) => (
                     <button
                       key={m}
                       onClick={() => setMode(m)}
-                      className={`relative px-5 py-2 rounded-md text-[13px] font-medium transition-colors
+                      className={`relative px-5 py-2 rounded-full text-[13px] font-medium transition-colors
                         ${mode === m ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
                     >
                       {mode === m && (
                         <motion.div
                           layoutId="mode-tab"
-                          className="absolute inset-0 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-medium)]"
+                          className="tab-pill-active-bg"
                           transition={{
                             type: 'spring',
                             bounce: 0.12,
@@ -346,12 +357,12 @@ export default function App() {
                   className="space-y-4"
                 >
                   <div className="relative group">
-                    <div className="absolute -inset-px rounded-lg bg-gradient-to-b from-[rgba(247,147,26,0.08)] to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity pointer-events-none" />
+                    <div className="absolute -inset-px rounded-xl bg-gradient-to-b from-[rgba(247,147,26,0.1)] to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity pointer-events-none" />
                     <textarea
                       value={inputText}
                       onChange={(e) => setInputText(e.target.value)}
                       placeholder={SAMPLE_FIXTURE}
-                      className="relative w-full h-64 p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all leading-relaxed"
+                      className="relative w-full h-64 p-5 rounded-xl glass border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all leading-relaxed focus:border-[var(--btc)] focus:shadow-[0_0_0_1px_var(--btc),0_0_30px_rgba(247,147,26,0.08)]"
                       spellCheck={false}
                     />
                     <div className="absolute top-3.5 right-4 text-[10px] font-mono text-[var(--text-muted)] tracking-wide">
@@ -363,18 +374,18 @@ export default function App() {
                     <button
                       onClick={analyzeTransaction}
                       disabled={!inputText.trim()}
-                      className="flex items-center gap-2.5 px-7 py-2.5 rounded-lg text-[13px] font-semibold transition-all
-                        bg-[var(--btc)] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
+                      className="relative flex items-center gap-2.5 px-7 py-2.5 rounded-xl text-[13px] font-semibold transition-all overflow-hidden
+                        bg-gradient-to-r from-[#F7931A] to-[#f5a623] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
                         disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100
-                        glow-btc-strong"
+                        glow-btc-strong group"
                     >
-                      Analyze
+                      <span className="relative z-10">Analyze</span>
                       <svg
                         width="14"
                         height="14"
                         viewBox="0 0 16 16"
                         fill="none"
-                        className="opacity-70"
+                        className="relative z-10 opacity-70"
                       >
                         <path
                           d="M3 8h10M9 4l4 4-4 4"
@@ -384,6 +395,13 @@ export default function App() {
                           strokeLinejoin="round"
                         />
                       </svg>
+                      {/* Shimmer overlay */}
+                      <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none overflow-hidden">
+                        <span
+                          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                          style={{ animation: 'shimmer-sweep 2s ease-in-out infinite' }}
+                        />
+                      </span>
                     </button>
                   </div>
                 </motion.div>
@@ -435,7 +453,7 @@ export default function App() {
                             }))
                           }
                           placeholder={placeholder}
-                          className="w-full px-4 py-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all"
+                          className="w-full px-4 py-2.5 rounded-xl glass border border-[var(--border-dim)] text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-ghost)] transition-all focus:border-[var(--btc)] focus:shadow-[0_0_0_1px_var(--btc),0_0_30px_rgba(247,147,26,0.08)]"
                         />
                       </div>
                     ))}
@@ -449,18 +467,18 @@ export default function App() {
                         !blockFiles.rev ||
                         !blockFiles.xor
                       }
-                      className="flex items-center gap-2.5 px-7 py-2.5 rounded-lg text-[13px] font-semibold transition-all
-                        bg-[var(--btc)] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
+                      className="relative flex items-center gap-2.5 px-7 py-2.5 rounded-xl text-[13px] font-semibold transition-all overflow-hidden
+                        bg-gradient-to-r from-[#F7931A] to-[#f5a623] text-[var(--bg-void)] hover:brightness-110 active:scale-[0.97]
                         disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100
-                        glow-btc-strong"
+                        glow-btc-strong group"
                     >
-                      Scan Blocks
+                      <span className="relative z-10">Scan Blocks</span>
                       <svg
                         width="14"
                         height="14"
                         viewBox="0 0 16 16"
                         fill="none"
-                        className="opacity-70"
+                        className="relative z-10 opacity-70"
                       >
                         <path
                           d="M3 8h10M9 4l4 4-4 4"
@@ -470,6 +488,12 @@ export default function App() {
                           strokeLinejoin="round"
                         />
                       </svg>
+                      <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none overflow-hidden">
+                        <span
+                          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                          style={{ animation: 'shimmer-sweep 2s ease-in-out infinite' }}
+                        />
+                      </span>
                     </button>
                   </div>
                 </motion.div>
@@ -540,7 +564,8 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.5 + i * 0.1, duration: 0.4 }}
-                    className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)] hover:border-[var(--border-medium)] transition-all group"
+                    whileHover={{ y: -2 }}
+                    className="premium-card p-5 border-l-2 border-l-[var(--btc)] group"
                   >
                     <div className="flex items-center gap-3 mb-3">
                       <div className="text-[var(--btc)] opacity-70 group-hover:opacity-100 transition-opacity">
@@ -568,19 +593,30 @@ export default function App() {
               exit={{ opacity: 0 }}
               className="flex flex-col items-center justify-center py-36 space-y-6"
             >
-              <div className="relative w-14 h-14">
-                <div className="absolute inset-0 rounded-full border-2 border-[var(--border-dim)]" />
-                <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[var(--btc)] animate-spin" />
+              <div className="relative w-16 h-16">
+                {/* Outer ring - counter rotating */}
+                <div
+                  className="absolute inset-0 rounded-full border border-[rgba(247,147,26,0.15)]"
+                  style={{ animation: 'spin-reverse 3s linear infinite' }}
+                >
+                  <div className="absolute -top-0.5 left-1/2 w-1 h-1 rounded-full bg-[var(--btc)] opacity-40" />
+                </div>
+                {/* Main spinner */}
+                <div className="absolute inset-1 rounded-full border-2 border-[var(--border-dim)]" />
+                <div className="absolute inset-1 rounded-full border-2 border-transparent border-t-[var(--btc)] animate-spin" />
+                {/* Center logo */}
                 <div className="absolute inset-3 flex items-center justify-center">
                   <BitcoinLogo size={20} />
                 </div>
+                {/* Pulsing glow */}
+                <div className="absolute inset-0 rounded-full bg-[#F7931A] blur-xl opacity-[0.06] animate-glow-pulse" />
               </div>
               <div className="text-center">
                 <p className="text-sm text-[var(--text-secondary)]">
-                  Scanning blocks...
+                  Analyzing...
                 </p>
                 <p className="text-[11px] text-[var(--text-ghost)] font-mono mt-1">
-                  parsing block headers
+                  parsing transaction data
                 </p>
               </div>
             </motion.div>
@@ -652,43 +688,46 @@ export default function App() {
               transition={{ duration: 0.3 }}
               className="flex flex-col items-center justify-center py-24 space-y-6"
             >
-              <div className="w-16 h-16 rounded-xl bg-[var(--red-dim)] border border-[rgba(251,113,133,0.2)] flex items-center justify-center">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#fb7185"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              <div className="premium-card p-8 text-center space-y-5 max-w-md">
+                <div className="w-16 h-16 rounded-xl bg-[var(--red-dim)] border border-[rgba(251,113,133,0.2)] flex items-center justify-center mx-auto">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#fb7185"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="15" y1="9" x2="9" y2="15" />
+                    <line x1="9" y1="9" x2="15" y2="15" />
+                  </svg>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold text-[#fb7185]">
+                    Analysis Failed
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] font-mono break-all">
+                    {view.message}
+                  </p>
+                </div>
+                <button
+                  onClick={resetView}
+                  className="px-6 py-2.5 rounded-xl text-[13px] font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-colors"
                 >
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="15" y1="9" x2="9" y2="15" />
-                  <line x1="9" y1="9" x2="15" y2="15" />
-                </svg>
+                  Try Again
+                </button>
               </div>
-              <div className="text-center space-y-2 max-w-md">
-                <h3 className="text-lg font-semibold text-[#fb7185]">
-                  Analysis Failed
-                </h3>
-                <p className="text-sm text-[var(--text-secondary)] font-mono break-all">
-                  {view.message}
-                </p>
-              </div>
-              <button
-                onClick={resetView}
-                className="px-6 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-colors"
-              >
-                Try Again
-              </button>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--border-dim)] mt-20">
+      {/* Footer - gradient separator */}
+      <footer className="mt-20">
+        <div className="gradient-separator" />
         <div className="w-full px-6 sm:px-12 lg:px-[8%] xl:px-[12%] py-6">
           <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
             <span className="font-mono tracking-wide">CHAIN LENS</span>

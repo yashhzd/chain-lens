@@ -25,7 +25,7 @@ export function FeeBreakdown({ tx, btcPrice }: FeeBreakdownProps) {
       </div>
 
       {/* Stacked bar */}
-      <div className="relative h-10 rounded overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
+      <div className="relative h-10 rounded-xl overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-dim)]">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${outputPct}%` }}

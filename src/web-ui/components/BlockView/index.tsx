@@ -20,7 +20,8 @@ function StatCard({ label, value, subValue, color = 'var(--text-primary)' }: {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)]"
+      whileHover={{ y: -2 }}
+      className="stat-card p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-dim)]"
     >
       <p className="text-[10px] font-mono text-[var(--text-ghost)] uppercase tracking-wider mb-1.5">{label}</p>
       <p className="text-lg font-mono font-bold" style={{ color }}>{value}</p>
@@ -51,7 +52,7 @@ function ScriptDistribution({ summary }: { summary: Record<string, number> }) {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)]"
+      className="premium-card p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-dim)]"
     >
       <h3 className="text-[13px] font-semibold text-[var(--text-primary)] mb-4 font-mono prompt">Script Type Distribution</h3>
 
@@ -133,7 +134,8 @@ export function BlockView({ block, onBack, btcPrice }: BlockViewProps) {
       </button>
 
       {/* Block header card */}
-      <div className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)]">
+      <div className="relative overflow-hidden p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-dim)]">
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[var(--btc)] via-[#FFC107] to-transparent rounded-t-xl" />
         <div className="flex items-center gap-2.5 mb-2.5">
           <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">Block</h2>
           {block.block_header.merkle_root_valid ? (
@@ -191,7 +193,7 @@ export function BlockView({ block, onBack, btcPrice }: BlockViewProps) {
       </div>
 
       {/* Coinbase */}
-      <div className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] space-y-3">
+      <div className="p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-dim)] space-y-3">
         <h3 className="text-[13px] font-semibold text-[var(--text-primary)] font-mono prompt">Coinbase Transaction</h3>
         <div className="grid grid-cols-2 gap-4 text-[12px]">
           <div>
@@ -223,9 +225,10 @@ export function BlockView({ block, onBack, btcPrice }: BlockViewProps) {
               key={txItem.txid}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
+              whileHover={{ scale: 1.005, y: -1 }}
               transition={{ delay: Math.min(i * 0.02, 0.8) }}
               onClick={() => setExpandedTx(i)}
-              className="w-full text-left p-4 rounded-lg border border-[var(--border-dim)] bg-[var(--bg-elevated)] hover:border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-all group"
+              className="w-full text-left p-4 rounded-xl border border-[var(--border-dim)] bg-[var(--bg-elevated)] hover:border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-all group"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">

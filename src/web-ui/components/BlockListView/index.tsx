@@ -47,7 +47,8 @@ export function BlockListView({
       </button>
 
       {/* Header */}
-      <div className="p-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)]">
+      <div className="relative overflow-hidden p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-dim)]">
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[var(--btc)] via-[#FFC107] to-transparent rounded-t-xl" />
         <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">
           Blocks Found
         </h2>
@@ -65,10 +66,11 @@ export function BlockListView({
               key={block.block_hash}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
+              whileHover={{ scale: 1.005, y: -1 }}
               transition={{ delay: Math.min(i * 0.02, 0.8) }}
               onClick={() => !loading && onSelectBlock(block.index)}
               disabled={loading != null}
-              className="w-full text-left p-4 rounded-lg border border-[var(--border-dim)] bg-[var(--bg-elevated)] hover:border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-all group disabled:opacity-60 disabled:cursor-wait"
+              className={`w-full text-left p-4 rounded-xl border border-[var(--border-dim)] border-l-2 border-l-[var(--btc)] bg-[var(--bg-elevated)] hover:border-[var(--border-medium)] hover:bg-[var(--bg-overlay)] transition-all group disabled:opacity-60 disabled:cursor-wait${isLoading ? ' shimmer' : ''}`}
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">

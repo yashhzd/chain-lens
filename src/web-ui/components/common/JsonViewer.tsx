@@ -92,7 +92,7 @@ function JsonNode({ keyName, value, depth }: { keyName?: string; value: unknown;
 
 export function JsonViewer({ data, initialExpanded = true, depth = 0 }: JsonViewerProps) {
   return (
-    <div className="bg-[var(--bg-surface)] rounded-lg border border-[var(--border-dim)] p-4 overflow-auto max-h-[600px]">
+    <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-dim)] p-4 overflow-auto max-h-[600px] backdrop-blur-sm">
       <JsonNode value={data} depth={depth} />
     </div>
   );
